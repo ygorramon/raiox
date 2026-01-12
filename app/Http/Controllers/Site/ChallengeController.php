@@ -3042,7 +3042,7 @@ dd($janelas);
             $rules["soneca{$i}_ss"] = "nullable|after_or_equal:{$prev_ha}|date_format:H:i";
             $rules["soneca{$i}_hd"] = "nullable|after_or_equal:soneca{$i}_ss|date_format:H:i|required_unless:soneca{$i}_ss,null";
             $rules["soneca{$i}_ha"] = "nullable|after_or_equal:soneca{$i}_hd|date_format:H:i|required_unless:soneca{$i}_ha,null";
-            $rules["soneca{$i}_onde_dormiu"] = 'nullable|in:colo,berco,cama_compartilhada,carrinho';
+            $rules["soneca{$i}_onde_dormiu"] = 'nullable|in:colo,berco,cama_compartilhada,carrinho,rede';
             $rules["soneca{$i}_prolongada"] = 'nullable|boolean';
         }
 

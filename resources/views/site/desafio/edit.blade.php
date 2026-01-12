@@ -124,6 +124,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
 
                                                         </div>
@@ -164,6 +165,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca1_onde_dormiu', $naps[0]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
 
                                                         </div>
@@ -217,6 +219,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca2_onde_dormiu', $naps[1]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca2_onde_dormiu', $naps[1]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca2_onde_dormiu', $naps[1]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -256,7 +259,10 @@
                                                                 <option value="berco" {{ old('soneca2_onde_dormiu') == 'berco' ? 'selected' : '' }}>Berço</option>
                                                                 <option value="cama_compartilhada" {{ old('soneca2_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
+                                                                <option value="cama_compartilhada" {{ old('soneca2_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
+                                                                    Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca2_onde_dormiu') == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca2_onde_dormiu') == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -310,6 +316,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca3_onde_dormiu', $naps[2]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca3_onde_dormiu', $naps[2]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca3_onde_dormiu', $naps[2]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -349,6 +356,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca3_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca3_onde_dormiu') == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca3_onde_dormiu') == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -401,6 +409,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca4_onde_dormiu', $naps[3]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca4_onde_dormiu', $naps[3]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca4_onde_dormiu', $naps[3]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -442,6 +451,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca4_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca4_onde_dormiu') == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca4_onde_dormiu') == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -495,6 +505,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca5_onde_dormiu', $naps[4]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca5_onde_dormiu', $naps[4]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca5_onde_dormiu', $naps[4]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -534,6 +545,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca5_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca5_onde_dormiu') == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca5_onde_dormiu') == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -586,6 +598,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca6_onde_dormiu', $naps[5]->onde_dormiu) == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca6_onde_dormiu', $naps[5]->onde_dormiu) == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca6_onde_dormiu', $naps[5]->onde_dormiu) == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -625,6 +638,7 @@
                                                                 <option value="cama_compartilhada" {{ old('soneca6_onde_dormiu') == 'cama_compartilhada' ? 'selected' : '' }}>Cama
                                                                     Compartilhada</option>
                                                                 <option value="carrinho" {{ old('soneca6_onde_dormiu') == 'carrinho' ? 'selected' : '' }}>Carrinho</option>
+                                                                <option value="rede" {{ old('soneca6_onde_dormiu') == 'rede' ? 'selected' : '' }}>Rede</option>
                                                             </select>
                                                         </div>
 
@@ -696,6 +710,13 @@
 
                                                     </div>
                                                 </div>
+                                                 <div class="row">
+                                                        <div class="input-field col s12">
+                                                            <label> Observação sobre o dia.</label>
+                                                            <br>
+                                                                <textarea class="materialize-textarea" id="observacao" name="observacao" maxlength="200"
+                                                                    data-length="200"> {{ $analyze->observacoes }} </textarea>                         
+                                                            </div>
                                             </div>
                                         </div>
 

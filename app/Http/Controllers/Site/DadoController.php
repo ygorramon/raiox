@@ -12,7 +12,7 @@ class DadoController extends Controller
 {
     
     public function saveUpdate($id, $day,Request $request){
-//dd($request);
+//dd($request)/;
     
      $challenge = Challenge::find($id);
      $analyze=$challenge->analyzes()->where('day', $day)->first();
@@ -28,7 +28,7 @@ class DadoController extends Controller
                 \Carbon\Carbon::createFromFormat('d/m/Y', $request->date)->format('Y-m-d'),
                 'timeWokeUp' => $request->timeWokeUp,
                 'volcanicEffect' => null,
-                'observacoes' =>$request->observcacao,
+                'observacoes' =>$request->observacao,
                 'nap_signalSlept_1' => $request->soneca1_ss,
                 'nap_timeSlept_1' => $request->soneca1_hd,
                 'nap_timeWokeUp_1' => $request->soneca1_ha,
@@ -106,7 +106,7 @@ class DadoController extends Controller
                     \Carbon\Carbon::createFromFormat('d/m/Y', $request->date)->format('Y-m-d'),
                         'timeWokeUp' => $request->timeWokeUp,
                         'volcanicEffect' => null,
-                                                'observacoes' => $request->observcacao,
+                                                'observacoes' => $request->observacao,
 
                                                 'nap_signalSlept_1' => $request->soneca1_ss,
                         'nap_timeSlept_1' => $request->soneca1_hd,
@@ -142,6 +142,7 @@ class DadoController extends Controller
                         'ritual_signalSlept' => $request->ritual_ss,
                         'ritual_start' => $request->ritual_in,
                         'ritual_end' => $request->ritual_d,
+                       
                         'wake_timeWokeUp1' => $request->despertar1_a,
                         'wake_timeSlept1' => $request->despertar1_d,
                         'wake_sleepingMode1' => $request->despertar1_fd,

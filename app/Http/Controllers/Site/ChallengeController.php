@@ -2328,7 +2328,9 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
 
     public function passo3_despertar($id)
     {
+        
         $challenge = Challenge::find($id);
+        if($challenge->tipo==1){
         $client = Challenge::find($id)->client;
         $qtd_dias_acordou_cedo = count($challenge->analyzes->where('timeWokeUp', '<', '06:00:00'));
         $qtd_dias_acordou_tarde = count($challenge->analyzes->where('timeWokeUp', '>', '08:00:00'));
@@ -2355,19 +2357,50 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
         }
 
         return view('site.desafio.passo3_despertar', compact('client', 'challenge', 'orientação_acordou_cedo', 'orientação_acordou_tarde', 'orientação_acordou_bem'));
+    }else if($challenge->tipo=2){
+            $client = Challenge::find($id)->client;
+            $qtd_dias_acordou_cedo = count($challenge->rotinas->where('inicioDia', '<', '06:00:00'));
+            $qtd_dias_acordou_tarde = count($challenge->rotinas->where('inicioDia', '>', '08:00:00'));
+            $orientação_acordou_cedo = "";
+            $orientação_acordou_tarde = "";
+            $orientação_acordou_bem = "";
+            if ($qtd_dias_acordou_cedo > 0) {
+                $orientação_acordou_cedo = "Despertar antes de 06:00.
+	Se isso for incômodo para você, lembre que a principal causa para esse despertar tão cedo é a junção de baixos níveis de melatonina (normais para o horário) com um ambiente desajustado, ou seja, que há luz e/ou ruídos.
+	Por isso a orientação inicial é para ajustar ao máximo o seu ambiente do sono.
+	Quanto mais escuro e silencioso ele estiver, melhor.
+	E caso não consiga que ele fique tão silencioso, o uso do ruído branco te ajudará!";
+            }
+            if ($qtd_dias_acordou_tarde > 0) {
+                $orientação_acordou_tarde = "Despertar após às 08:00
+	O ideal e o mais fisiológico para o organismo do ser humano, é que ele acorde até 08:00, tanto porque esse é o horário que o organismo já está liberando cortisol, que é um dos hormônios responsáveis pelo despertar, quanto porque o bebê que acorda tarde costuma dormir cada vez mais tarde.";
+            }
+
+            if (($qtd_dias_acordou_tarde == 0) && ($qtd_dias_acordou_cedo == 0)) {
+                $orientação_acordou_bem = "Todos os despertares entre 06:00 e 08:00
+	Vi que os horários dos despertares do seu bebê estão adequados, parabéns! Esses são os horários mais fisiológicos para o seu bebê.
+	Gostaria apenas de lembrar que se você conseguir manter o intervalo entre o despertar mais cedo e o mais tarde em 1 hora, você certamente conseguirá muito mais previsibilidade para o seu dia e poderá se organizar melhor. Ou seja, esse ajuste mais refinado é muito mais para você do que para o seu bebê.
+";
+            }
+            return view('site.desafio.passo3_despertar_novo', compact('client', 'challenge', 'orientação_acordou_cedo', 'orientação_acordou_tarde', 'orientação_acordou_bem'));
+
+        }
+
     }
 
     public function passo3_rotina_sonecas($id)
     {
+        
         $challenge = Challenge::find($id);
+        if($challenge->tipo==1){
         $client = Challenge::find($id)->client;
         $qtd_sonecas_inadequadas = count($challenge->naps->where('duration', '<', 40));
 
         $janelas = [];
-
         foreach ($challenge->naps as $nap) {
             if ((($nap->window - $nap->windowSignalSlept) < getSinalSono(getIdade($client->birthBaby))->janelaIdealFim) && (($nap->window - $nap->windowSignalSlept) >= getSinalSono(getIdade($client->birthBaby))->janelaIdealInicio)) {
                 array_push($janelas, $nap->window - $nap->windowSignalSlept);
+                
             }
         }
 
@@ -2376,6 +2409,7 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
                 array_push($janelas, $ritual->window);
             }
         }
+        
         if (count($janelas) > 0) {
             $media_janelas = array_sum($janelas) / count($janelas);
         } else {
@@ -2384,6 +2418,76 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
 
 
         return view('site.desafio.passo3_rotina_sonecas', compact('challenge', 'client', 'janelas', 'media_janelas', 'qtd_sonecas_inadequadas'));
+        }else if($challenge->tipo==2){
+            // Carrega o challenge com suas rotinas
+            $challenge = Challenge::with(['client', 'rotinas'])
+                ->findOrFail($id);
+
+            $client = $challenge->client;
+            $idade = getIdade($client->birthBaby);
+            $sinalSono = getSinalSono($idade);
+
+            $janelas = collect();
+            $qtd_sonecas_inadequadas = 0;
+
+            foreach ($challenge->rotinas as $rotina) {
+                // Processa sonecas do histórico
+                if (!empty($rotina->historicoSonecas)) {
+                    $sonecas = collect(json_decode($rotina->historicoSonecas, true));
+
+                    foreach ($sonecas as $soneca) {
+                        // Conta sonecas inadequadas (duração < 40)
+                        if (isset($soneca['duracao']) && $soneca['duracao'] < 40) {
+                            $qtd_sonecas_inadequadas++;
+                        }
+
+                        // Aqui temos um problema: no JSON não tem windowSignalSlept
+                        // Como você quer calcular a janela agora?
+                        // Temos janelaSono, sentiuSono e inicio
+
+                        // OPÇÃO 1: Usar janelaSono diretamente (se já for o cálculo que precisa)
+                        if (isset($soneca['janelaSono'])) {
+                            $janelaCalculada = $soneca['janelaSono'];
+
+                            if (
+                                $janelaCalculada >= $sinalSono->janelaIdealInicio
+                                && $janelaCalculada < $sinalSono->janelaIdealFim
+                            ) {
+                                $janelas->push($janelaCalculada);
+                            }
+                        }
+
+                        // OPÇÃO 2: Calcular diferença entre sentiuSono e inicio
+                        // if (isset($soneca['sentiuSono'], $soneca['inicio'])) {
+                        //     $horaSinal = Carbon::createFromFormat('H:i', $soneca['sentiuSono']);
+                        //     $horaInicio = Carbon::createFromFormat('H:i', $soneca['inicio']);
+                        //     $janelaCalculada = $horaSinal->diffInMinutes($horaInicio);
+                        //     
+                        //     if ($janelaCalculada >= $sinalSono->janelaIdealInicio 
+                        //         && $janelaCalculada < $sinalSono->janelaIdealFim) {
+                        //         $janelas->push($janelaCalculada);
+                        //     }
+                        // }
+                    }
+                }
+
+                // Processa ritual noturno - ATENÇÃO: Agora está em resumo?
+                // No JSON não vejo mais ritual separado, parece estar no resumo
+                // Você precisa me dizer onde está o window do ritual agora
+            }
+
+            $media_janelas = $janelas->isNotEmpty()
+                ? $janelas->avg()
+                : 0;
+
+            return view('site.desafio.passo3_rotina_sonecas', compact(
+                'challenge',
+                'client',
+                'janelas',
+                'media_janelas',
+                'qtd_sonecas_inadequadas'
+            ));
+        }
     }
     public function passo3_rotina_sonecas2($id)
     {

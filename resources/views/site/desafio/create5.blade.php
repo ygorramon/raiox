@@ -2417,11 +2417,12 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
     // Preparar perguntas extras baseadas no código
     let perguntasExtras = "";
     
-    // Caso código 1.2
+    // Caso código 1.1
+      
     if (analiseJanela.codigo === "1.2") {
         perguntasExtras = `
             <div class="divider"></div>
-            <h6>Orientações Adicionais</h6>
+            <h6>Orientações Adicionais </h6>
             <div class="video-container">
                 <p>Assista ao vídeo sobre sinais de sono:</p>
                 <div class="video-placeholder" style="background: #f5f5f5; padding: 20px; text-align: center; border-radius: 8px;">
@@ -2459,11 +2460,20 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     </div>
                 </div>
             </div>
+            <div id="fluxo-perguntas"></div>
         `;
     }
     
     // Caso código 1.3
     if (analiseJanela.codigo === "1.3") {
+        perguntasExtras = `
+            <div class="divider"></div>
+            <h6>Investigação Adicional</h6>
+            <p class="grey-text">Vamos entender melhor o que aconteceu nesta soneca:</p>
+            <div id="fluxo-perguntas"></div>
+        `;
+    }
+     if (analiseJanela.codigo === "1.1") {
         perguntasExtras = `
             <div class="divider"></div>
             <h6>Investigação Adicional</h6>
@@ -2545,6 +2555,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
     
     // Configurar interações
     if (analiseJanela.codigo === "1.2") {
+        
         $('#btn-sinais-sono').on('click', function() {
             $('#lista-sinais-sono').toggleClass('hidden');
             $(this).find('i').text(
@@ -2554,11 +2565,21 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 $('#lista-sinais-sono').hasClass('hidden') ? 'Ver Sinais de Sono Comuns' : 'Ocultar Sinais de Sono'
             );
         });
+         setTimeout(() => {
+            iniciarFluxoPerguntas1_2(sentiuSono, horarioSugeridoSono, tempoAcordado);
+        }, 100);
+
     }
     
     if (analiseJanela.codigo === "1.3") {
         setTimeout(() => {
             iniciarFluxoPerguntas();
+        }, 100);
+    }
+    
+    if (analiseJanela.codigo === "1.1") {
+        setTimeout(() => {
+            iniciarFluxoPerguntas1_1();
         }, 100);
     }
     if (analiseJanela.codigo === "1.4") {
@@ -3688,6 +3709,844 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
     // Iniciar primeira pergunta
     renderizarProximaPergunta();
 }
+    function iniciarFluxoPerguntas1_2(sentiuSono, horarioSugeridoSono, tempoAcordado) {
+    const container = $("#fluxo-perguntas");
+    container.empty();
+    
+    // Texto introdutório
+    container.append(`
+        <div class="card-panel red lighten-4">
+          
+            <p>Para tentar entender as possíveis causas para isso, responda:</p>
+        </div>
+    `);
+    
+    let etapa = 0;
+    let respostas = {};
+    let horarioRealSono = sentiuSono; // Inicialmente usa o horário informado
+
+    const perguntas = [
+        {
+            id: "fora-rotina",
+            texto: "O bebê estava fora da rotina, nessa soneca?",
+            obs: "<small class='grey-text'>Obs: Não significa necessariamente 'fora de casa', pois alguns vão com frequência para a casa da avó, creche etc e esses locais passam a ser também a rotina do bebê.</small>",
+            opcoes: [
+                { texto: "Sim", classe: "green" },
+                { texto: "Não", classe: "red" }
+            ],
+            handler: (resposta, perguntaEl) => {
+                    respostas.foraRotina = resposta;
+                     adicionarRespostaQuestionario("Fora da rotina", resposta);
+                
+                if (resposta === "Sim") {
+                    perguntaEl.append(`
+                        <div class="card-panel green lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">check</i> Tudo bem! Sair da rotina faz parte e vamos tentar melhorar na próxima soneca.</p>
+                        </div>
+                    `);
+                    // Pular para análise de duração
+                    setTimeout(() => {
+                        container.append(`
+                            <div class="card-panel blue lighten-4">
+                                <p>Continuando para análise da duração das sonecas...</p>
+                            </div>
+                        `);
+                    }, 1000);
+                    return true; // Finaliza fluxo
+                }
+                return false; // Continua para próxima pergunta
+            }
+        },
+        {
+            id: "confirmacao-horario",
+            texto: "Sobre a demora a perceber os sinais de sono, eu sei que muitas mães preenchem errado nesse momento, preenchendo, na verdade o horário que começou a fazer o bebê dormir, e não o horário que ele realmente começou a sentir sono. Esse foi o seu caso?",
+            opcoes: [
+                { 
+                    texto: "Esse foi o momento que comecei a fazer dormir, mas começou a sentir sono antes disso", 
+                    classe: "blue",
+                    compacto: "Sono foi antes"
+                },
+                { 
+                    texto: "Esse foi mesmo o momento que começou a sentir sono", 
+                    classe: "orange",
+                    compacto: "Foi esse momento"
+                }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            handler: (resposta, perguntaEl) => {
+                respostas.confirmacaoHorario = resposta;
+                
+                if (resposta === "Esse foi o momento que comecei a fazer dormir, mas começou a sentir sono antes disso") {
+                    // Caso 1: Sono foi antes
+                    perguntaEl.append(`
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">thumb_up</i> Tudo bem! Acontece bastante.</p>
+                            <p>Me diz aqui em qual momento seu bebê realmente começou a sentir sono:</p>
+                        </div>
+                        <div class="input-field" style="margin-top: 15px;">
+                            <input type="time" id="horario-real-sono-1-5" value="${sentiuSono}" class="browser-default">
+                            <label for="horario-real-sono-1-5">Horário real que sentiu sono</label>
+                        </div>
+                        <div class="center-align" style="margin-top: 15px;">
+                            <a class="waves-effect waves-light btn green" onclick="validarHorarioReal1_5()">
+                                <i class="material-icons left">check</i>Validar Horário
+                            </a>
+                        </div>
+                        <div id="resultado-validacao-1-5" style="margin-top: 15px;"></div>
+                    `);
+                    
+                    // Configurar função de validação
+                    window.validarHorarioReal1_5 = function() {
+                        const horarioReal = $('#horario-real-sono-1-5').val();
+                        if (!horarioReal) {
+                            M.toast({html: 'Por favor, informe o horário real'});
+                            return;
+                        }
+                        
+                        horarioRealSono = horarioReal; // Atualiza o horário real
+                        const resultado = compararHorarios1_5(horarioReal, horarioSugeridoSono, tempoAcordado);
+                        $('#resultado-validacao-1-5').html(resultado.mensagem);
+                        
+                        // Habilitar próxima etapa após validação
+                        setTimeout(() => {
+                            etapa++;
+                            renderizarProximaPergunta();
+                        }, 1500);
+                    };
+                    
+                    return false; // Aguardar validação do horário
+                } else {
+                    // Caso 2: Foi mesmo esse momento
+                    const resultado = compararHorarios1_5(sentiuSono, horarioSugeridoSono, tempoAcordado);
+                    perguntaEl.append(resultado.mensagem);
+                    
+                    // Continuar automaticamente após 2 segundos
+                    setTimeout(() => {
+                        etapa++;
+                        renderizarProximaPergunta();
+                    }, 2000);
+                }
+                return false;
+            }
+        },
+        {
+            id: "dor-atrapalhou",
+            texto: "Acha que a dor pode ter atrapalhado essa soneca?",
+            opcoes: [
+                { texto: "Sim", classe: "green" },
+                { texto: "Não", classe: "red" },
+                { texto: "Não sei", classe: "blue" }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            handler: (resposta, perguntaEl) => {
+                adicionarRespostaQuestionario("Dor atrapalhou", resposta);
+
+                respostas.dorAtrapalhou = resposta;
+                
+                if (resposta === "Sim") {
+                    const selectId = `tipo-dor-1-5-${Math.random().toString(36).substr(2, 9)}`;
+                    
+                    perguntaEl.append(`
+                        <div class="input-field" style="margin-top: 15px;">
+                            <select id="${selectId}" class="browser-default">
+                                <option value="" disabled selected>Qual tipo de dor?</option>
+                                <option value="colicas">Cólicas</option>
+                                <option value="gases">Gases</option>
+                                <option value="disquesia">Disquesia</option>
+                                <option value="dentes">Nascimento de dentes</option>
+                                <option value="refluxo">Doença do refluxo</option>
+                                <option value="outra">Outra</option>
+                            </select>
+                            <label>Tipo de dor</label>
+                        </div>
+                        <div id="outra-dor-${selectId}" class="hidden" style="margin-top: 10px;">
+                            <input type="text" placeholder="Especifique qual outra dor" class="browser-default">
+                        </div>
+                    `);
+                    
+                    setTimeout(() => {
+                        $(`#${selectId}`).formSelect();
+                        $(`#${selectId}`).on('change', function() {
+                            if (this.value === 'outra') {
+                                $(`#outra-dor-${selectId}`).removeClass('hidden');
+                            } else {
+                                $(`#outra-dor-${selectId}`).addClass('hidden');
+                            }
+                        });
+                    }, 100);
+                    
+                    perguntaEl.append(`
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">info</i> A dor pode mesmo estressar o bebê e dificultar bastante seu relaxamento. Se possível, converse com seu pediatra sobre formas de aliviar esse desconforto, para que não atrapalhe mais seu sono.</p>
+                            <p><small>Na sessão "Por que o bebê está acordando?" falaremos mais sobre isso.</small></p>
+                        </div>
+                    `);
+                }
+                return false;
+            }
+        },
+        {
+            id: "gatilho-choro",
+            texto: "Consegue identificar algum gatilho do choro?",
+            subtexto: "Ou seja, tem algo que você faz, com a intenção de relaxar o bebê, mas que ele já percebe que fará dormir e se irrita?",
+            opcoes: [
+                { texto: "Sim", classe: "green" },
+                { texto: "Não", classe: "red" }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            handler: (resposta, perguntaEl) => {
+               adicionarRespostaQuestionario("Gatilho de choro", resposta);
+
+                respostas.gatilhoChoro = resposta;
+                
+                if (resposta === "Sim") {
+                    perguntaEl.append(`
+                        <div style="margin-top: 15px;">
+                            <input type="text" placeholder="Qual gatilho?" class="browser-default" style="width: 100%; padding: 10px;">
+                        </div>
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">lightbulb_outline</i> Sim, eles realmente percebem que estão sendo colocados para dormir e isso pode ser bem assustador e/ou estressante, além de dificultar bastante seu relaxamento.</p>
+                            <p>Por isso, se tiver algo que você faz, mas que seu bebê já percebe e se estressa, não haverá outra alternativa, além de alterar essa forma.</p>
+                            <p><small>Ex: Se chora ao entrar no quarto escuro, passe a entrar no quarto e escurecer depois, ou mesmo até fazê-lo dormir em outro local.</small></p>
+                        </div>
+                    `);
+                }
+                return false;
+            }
+        },
+        {
+            id: "local-sono",
+            texto: "Onde ele dormiu?",
+            opcoes: [
+                { texto: "No quarto dos pais", classe: "blue", compacto: "Quarto pais" },
+                { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
+                { texto: "Outro local", classe: "blue", compacto: "Outro" }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            handler: (resposta, perguntaEl) => {
+                respostas.localSono = resposta;
+                                adicionarRespostaQuestionario("Local do sono", resposta);
+                
+                // Perguntas subsequentes sobre ambiente
+                perguntaEl.append(`
+                    <div style="margin-top: 20px;">
+                        <p><strong>Como está o ambiente?</strong></p>
+                        <div class="ambiente-options" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;">
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="claro">Claro</a>
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="parcial-escuro">Parc. escuro</a>
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="escuro">Escuro</a>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <p><strong>E quanto aos ruídos?</strong></p>
+                        <div class="ruidos-options" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;">
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="barulhento">Barulhento</a>
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="parcial-silencioso">Parc. silêncio</a>
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="silencioso">Silencioso</a>
+                        </div>
+                    </div>
+                    <div id="sugestao-ambiente-1-5" class="card-panel blue lighten-4 hidden" style="margin-top: 15px;">
+                        <p><i class="material-icons tiny">info</i> Alguns bebês realmente precisam de um ambiente mais ajustado, para que possam relaxar sem distrações. Experimente escurecer um pouco mais ou usar um ruído branco, caso não seja possível deixar mais silencioso.</p>
+                    </div>
+                `);
+                
+                // Configurar eventos para ambiente e ruídos
+                setTimeout(() => {
+                    $('.ambiente-btn, .ruido-btn').on('click', function() {
+                        $(this).addClass('green').siblings().removeClass('green');
+                        
+                        // Verificar se precisa mostrar sugestão
+                        const ambiente = $('.ambiente-btn.green').data('valor');
+                                                                        adicionarRespostaQuestionario("Ambiente", ambiente);
+
+                        const ruido = $('.ruido-btn.green').data('valor');
+                                            adicionarRespostaQuestionario("Ruídos", ruido);
+
+                        
+                        if ((ambiente === 'claro' || ruido === 'barulhento')) {
+                            $('#sugestao-ambiente-1-5').removeClass('hidden');
+                        } else {
+                            $('#sugestao-ambiente-1-5').addClass('hidden');
+                        }
+                    });
+                }, 100);
+                
+                return false;
+            }
+        },
+        {
+            id: "briga-dormir",
+            texto: "Houve 'briga para dormir' ou muito choro?",
+            opcoes: [
+                { texto: "Sim", classe: "green" },
+                { texto: "Não", classe: "red" }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
+            handler: (resposta, perguntaEl) => {
+                respostas.brigaDormir = resposta;
+                                                adicionarRespostaQuestionario("Briga para dormir", resposta);
+
+                return false;
+            }
+        },
+        {
+            id: "associacao-sono",
+            texto: "Você tentou fazê-lo dormir sem alguma associação que sabe que o bebê tem?",
+            subtexto: "Ex: Se tivesse mamado, ficado na cama compartilhada ou ficado no colo, teria dormido mais rápido?",
+            opcoes: [
+                { texto: "Sim", classe: "green" },
+                { texto: "Não", classe: "red" }
+            ],
+            condicao: () => respostas.foraRotina === "Não",
+            extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
+            handler: (resposta, perguntaEl) => {
+                respostas.associacaoSono = resposta;
+                                adicionarRespostaQuestionario("Tentou sem associação", resposta);
+                perguntaEl.append(`<p class="green-text" style="margin-top: 15px;"><i class="material-icons tiny">check_circle</i> Continuando para análise da duração das sonecas...</p>`);
+                return true;
+            }
+        }
+    ];
+
+    // Função para comparar horários (similar à 1.4 mas com mensagens específicas)
+    function compararHorarios1_5(horarioReal, horarioSugerido, tempoEsperado) {
+        const minutosReal = converterHoraParaMinutos(horarioReal);
+        const minutosSugerido = converterHoraParaMinutos(horarioSugerido);
+        
+        if (minutosReal <= minutosSugerido) {
+            return {
+                mensagem: `
+                    <div class="card-panel green lighten-4" style="margin-top: 15px;">
+                        <p><i class="material-icons">emoji_events</i> <strong>Boa, está dentro do esperado para a idade!</strong></p>
+                        <p>O horário que sentiu sono (${horarioReal}) está dentro do intervalo esperado (até ${horarioSugerido}).</p>
+                        <p><strong>Mas atenção:</strong> Lembre que se demorar demais para fazer dormir, você pode iniciar em um momento que o bebê já estará estressado, devido ao cansaço excessivo, o que dificultará bastante o seu ritual da soneca.</p>
+                    </div>
+                `
+            };
+        } else {
+            const diferenca = minutosReal - minutosSugerido;
+            return {
+                mensagem: `
+                    <div class="card-panel orange lighten-4" style="margin-top: 15px;">
+                        <p><i class="material-icons">warning</i> <strong>Atenção: precisa observar com mais cuidado</strong></p>
+                        <p>Ainda demorou mais que ${tempoEsperado} minutos para sentir sono, que costuma ser o intervalo que a maioria dos bebês com essa mesma idade levaria para sentir sono novamente.</p>
+                        <p><strong>Isso é importante pois</strong> se demorar demais para fazer dormir, você pode iniciar em um momento que o bebê já estará estressado, devido ao cansaço excessivo, o que dificultará bastante o seu ritual da soneca.</p>
+                        <p><small>Existem exceções, mas fica aqui o alerta de observar com um pouco mais de cuidado e se certificar do horário que seu bebê começou a sentir sono.</small></p>
+                    </div>
+                `
+            };
+        }
+    }
+
+    function converterHoraParaMinutos(horaString) {
+        const [horas, minutos] = horaString.split(':').map(Number);
+        return horas * 60 + minutos;
+    }
+
+    function renderizarProximaPergunta() {
+        // Encontrar próxima pergunta que atenda às condições
+        let proximaPergunta = null;
+        let proximoIndex = -1;
+        
+        for (let i = etapa; i < perguntas.length; i++) {
+            if (!perguntas[i].condicao || perguntas[i].condicao()) {
+                proximaPergunta = perguntas[i];
+                proximoIndex = i;
+                break;
+            }
+        }
+        
+        if (!proximaPergunta) {
+            container.append(`<div class="card-panel green lighten-4"><p>Análise da situação 1.2 concluída!</p></div>`);
+            return;
+        }
+        
+        etapa = proximoIndex;
+        const pergunta = proximaPergunta;
+        const perguntaId = `pergunta-1-5-${etapa}`;
+        
+        const perguntaHtml = `
+            <div id="${perguntaId}" class="pergunta-card" style="margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #f44336;">
+                <div class="pergunta-header">
+                    <span class="pergunta-number">${etapa + 1}/${perguntas.filter(p => !p.condicao || p.condicao()).length}</span>
+                    <h6 style="color: #f44336;">${pergunta.texto}</h6>
+                    ${pergunta.subtexto ? `<p class="grey-text">${pergunta.subtexto}</p>` : ''}
+                    ${pergunta.obs ? `<div>${pergunta.obs}</div>` : ''}
+                </div>
+                ${pergunta.opcoes ? `
+                <div class="opcoes-container" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0;">
+                    ${pergunta.opcoes.map(opcao => {
+                        const textoExibicao = window.innerWidth < 768 && opcao.compacto ? opcao.compacto : opcao.texto;
+                        return `
+                            <a class="waves-effect waves-light btn opcao-btn ${opcao.quebra ? 'quebra-linha' : ''}" 
+                               data-resposta="${opcao.texto}"
+                               style="margin: 5px; min-width: 140px; text-align: center; white-space: normal; word-wrap: break-word; height: auto; min-height: 36px; line-height: 1.4; padding: 8px 12px;">
+                                ${textoExibicao}
+                            </a>`;
+                    }).join('')}
+                </div>
+                ` : ''}
+                ${pergunta.extra || ''}
+            </div>
+        `;
+        
+        container.append(perguntaHtml);
+        
+        // Aplicar classes de cor e configurar eventos
+        if (pergunta.opcoes) {
+            pergunta.opcoes.forEach((opcao, index) => {
+                $(`#${perguntaId} .opcao-btn`).eq(index).addClass(opcao.classe);
+            });
+            
+            $(`#${perguntaId} .opcao-btn`).on('click', function() {
+                const resposta = $(this).data('resposta');
+                const perguntaEl = $(this).closest('.pergunta-card');
+                
+                $(this).addClass('darken-2 selected')
+                       .html(`${$(this).text()} <i class="material-icons right" style="font-size: 18px;">check</i>`);
+                
+                $(this).siblings('.opcao-btn')
+                    .addClass('disabled lighten-2')
+                    .off('click')
+                    .css('opacity', '0.7');
+                
+                perguntaEl.find('.pergunta-header h6').append(' <i class="material-icons green-text" style="font-size: 20px; vertical-align: middle;">check_circle</i>');
+                
+                const finalizar = pergunta.handler(resposta, perguntaEl);
+                
+                if (!finalizar) {
+                    setTimeout(() => {
+                        etapa++;
+                        renderizarProximaPergunta();
+                    }, 800);
+                }
+            });
+        }
+    }
+    
+    // Iniciar primeira pergunta
+    renderizarProximaPergunta();
+}
+        function iniciarFluxoPerguntas1_1(sentiuSono, horarioSugeridoSono, tempoAcordado) {
+            const container = $("#fluxo-perguntas");
+            container.empty();
+
+            // Texto introdutório
+            container.append(`
+        <div class="card-panel red lighten-4">
+          
+            <p>Para tentar entender as possíveis causas para isso, responda:</p>
+        </div>
+    `);
+
+            let etapa = 0;
+            let respostas = {};
+            let horarioRealSono = sentiuSono; // Inicialmente usa o horário informado
+
+            const perguntas = [
+                {
+                    id: "fora-rotina",
+                    texto: "O bebê estava fora da rotina, nessa soneca?",
+                    obs: "<small class='grey-text'>Obs: Não significa necessariamente 'fora de casa', pois alguns vão com frequência para a casa da avó, creche etc e esses locais passam a ser também a rotina do bebê.</small>",
+                    opcoes: [
+                        { texto: "Sim", classe: "green" },
+                        { texto: "Não", classe: "red" }
+                    ],
+                    handler: (resposta, perguntaEl) => {
+                        respostas.foraRotina = resposta;
+                        adicionarRespostaQuestionario("Fora da rotina", resposta);
+
+                        if (resposta === "Sim") {
+                            perguntaEl.append(`
+                        <div class="card-panel green lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">check</i> Tudo bem! Sair da rotina faz parte e vamos tentar melhorar na próxima soneca.</p>
+                        </div>
+                    `);
+                            // Pular para análise de duração
+                            setTimeout(() => {
+                                container.append(`
+                            <div class="card-panel blue lighten-4">
+                                <p>Continuando para análise da duração das sonecas...</p>
+                            </div>
+                        `);
+                            }, 1000);
+                            return true; // Finaliza fluxo
+                        }
+                        return false; // Continua para próxima pergunta
+                    }
+                },
+                {
+                    id: "confirmacao-horario",
+                    texto: "Sobre a demora a perceber os sinais de sono, eu sei que muitas mães preenchem errado nesse momento, preenchendo, na verdade o horário que começou a fazer o bebê dormir, e não o horário que ele realmente começou a sentir sono. Esse foi o seu caso?",
+                    opcoes: [
+                        {
+                            texto: "Esse foi o momento que comecei a fazer dormir, mas começou a sentir sono antes disso",
+                            classe: "blue",
+                            compacto: "Sono foi antes"
+                        },
+                        {
+                            texto: "Esse foi mesmo o momento que começou a sentir sono",
+                            classe: "orange",
+                            compacto: "Foi esse momento"
+                        }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    handler: (resposta, perguntaEl) => {
+                        respostas.confirmacaoHorario = resposta;
+
+                        if (resposta === "Esse foi o momento que comecei a fazer dormir, mas começou a sentir sono antes disso") {
+                            // Caso 1: Sono foi antes
+                            perguntaEl.append(`
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">thumb_up</i> Tudo bem! Acontece bastante.</p>
+                            <p>Me diz aqui em qual momento seu bebê realmente começou a sentir sono:</p>
+                        </div>
+                        <div class="input-field" style="margin-top: 15px;">
+                            <input type="time" id="horario-real-sono-1-5" value="${sentiuSono}" class="browser-default">
+                            <label for="horario-real-sono-1-5">Horário real que sentiu sono</label>
+                        </div>
+                        <div class="center-align" style="margin-top: 15px;">
+                            <a class="waves-effect waves-light btn green" onclick="validarHorarioReal1_5()">
+                                <i class="material-icons left">check</i>Validar Horário
+                            </a>
+                        </div>
+                        <div id="resultado-validacao-1-5" style="margin-top: 15px;"></div>
+                    `);
+
+                            // Configurar função de validação
+                            window.validarHorarioReal1_5 = function () {
+                                const horarioReal = $('#horario-real-sono-1-5').val();
+                                if (!horarioReal) {
+                                    M.toast({ html: 'Por favor, informe o horário real' });
+                                    return;
+                                }
+
+                                horarioRealSono = horarioReal; // Atualiza o horário real
+                                const resultado = compararHorarios1_5(horarioReal, horarioSugeridoSono, tempoAcordado);
+                                $('#resultado-validacao-1-5').html(resultado.mensagem);
+
+                                // Habilitar próxima etapa após validação
+                                setTimeout(() => {
+                                    etapa++;
+                                    renderizarProximaPergunta();
+                                }, 1500);
+                            };
+
+                            return false; // Aguardar validação do horário
+                        } else {
+                            // Caso 2: Foi mesmo esse momento
+                            const resultado = compararHorarios1_5(sentiuSono, horarioSugeridoSono, tempoAcordado);
+                            perguntaEl.append(resultado.mensagem);
+
+                            // Continuar automaticamente após 2 segundos
+                            setTimeout(() => {
+                                etapa++;
+                                renderizarProximaPergunta();
+                            }, 2000);
+                        }
+                        return false;
+                    }
+                },
+                {
+                    id: "dor-atrapalhou",
+                    texto: "Acha que a dor pode ter atrapalhado essa soneca?",
+                    opcoes: [
+                        { texto: "Sim", classe: "green" },
+                        { texto: "Não", classe: "red" },
+                        { texto: "Não sei", classe: "blue" }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    handler: (resposta, perguntaEl) => {
+                        adicionarRespostaQuestionario("Dor atrapalhou", resposta);
+
+                        respostas.dorAtrapalhou = resposta;
+
+                        if (resposta === "Sim") {
+                            const selectId = `tipo-dor-1-5-${Math.random().toString(36).substr(2, 9)}`;
+
+                            perguntaEl.append(`
+                        <div class="input-field" style="margin-top: 15px;">
+                            <select id="${selectId}" class="browser-default">
+                                <option value="" disabled selected>Qual tipo de dor?</option>
+                                <option value="colicas">Cólicas</option>
+                                <option value="gases">Gases</option>
+                                <option value="disquesia">Disquesia</option>
+                                <option value="dentes">Nascimento de dentes</option>
+                                <option value="refluxo">Doença do refluxo</option>
+                                <option value="outra">Outra</option>
+                            </select>
+                            <label>Tipo de dor</label>
+                        </div>
+                        <div id="outra-dor-${selectId}" class="hidden" style="margin-top: 10px;">
+                            <input type="text" placeholder="Especifique qual outra dor" class="browser-default">
+                        </div>
+                    `);
+
+                            setTimeout(() => {
+                                $(`#${selectId}`).formSelect();
+                                $(`#${selectId}`).on('change', function () {
+                                    if (this.value === 'outra') {
+                                        $(`#outra-dor-${selectId}`).removeClass('hidden');
+                                    } else {
+                                        $(`#outra-dor-${selectId}`).addClass('hidden');
+                                    }
+                                });
+                            }, 100);
+
+                            perguntaEl.append(`
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">info</i> A dor pode mesmo estressar o bebê e dificultar bastante seu relaxamento. Se possível, converse com seu pediatra sobre formas de aliviar esse desconforto, para que não atrapalhe mais seu sono.</p>
+                            <p><small>Na sessão "Por que o bebê está acordando?" falaremos mais sobre isso.</small></p>
+                        </div>
+                    `);
+                        }
+                        return false;
+                    }
+                },
+                {
+                    id: "gatilho-choro",
+                    texto: "Consegue identificar algum gatilho do choro?",
+                    subtexto: "Ou seja, tem algo que você faz, com a intenção de relaxar o bebê, mas que ele já percebe que fará dormir e se irrita?",
+                    opcoes: [
+                        { texto: "Sim", classe: "green" },
+                        { texto: "Não", classe: "red" }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    handler: (resposta, perguntaEl) => {
+                        adicionarRespostaQuestionario("Gatilho de choro", resposta);
+
+                        respostas.gatilhoChoro = resposta;
+
+                        if (resposta === "Sim") {
+                            perguntaEl.append(`
+                        <div style="margin-top: 15px;">
+                            <input type="text" placeholder="Qual gatilho?" class="browser-default" style="width: 100%; padding: 10px;">
+                        </div>
+                        <div class="card-panel blue lighten-4" style="margin-top: 15px;">
+                            <p><i class="material-icons tiny">lightbulb_outline</i> Sim, eles realmente percebem que estão sendo colocados para dormir e isso pode ser bem assustador e/ou estressante, além de dificultar bastante seu relaxamento.</p>
+                            <p>Por isso, se tiver algo que você faz, mas que seu bebê já percebe e se estressa, não haverá outra alternativa, além de alterar essa forma.</p>
+                            <p><small>Ex: Se chora ao entrar no quarto escuro, passe a entrar no quarto e escurecer depois, ou mesmo até fazê-lo dormir em outro local.</small></p>
+                        </div>
+                    `);
+                        }
+                        return false;
+                    }
+                },
+                {
+                    id: "local-sono",
+                    texto: "Onde ele dormiu?",
+                    opcoes: [
+                        { texto: "No quarto dos pais", classe: "blue", compacto: "Quarto pais" },
+                        { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
+                        { texto: "Outro local", classe: "blue", compacto: "Outro" }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    handler: (resposta, perguntaEl) => {
+                        respostas.localSono = resposta;
+                        adicionarRespostaQuestionario("Local do sono", resposta);
+
+                        // Perguntas subsequentes sobre ambiente
+                        perguntaEl.append(`
+                    <div style="margin-top: 20px;">
+                        <p><strong>Como está o ambiente?</strong></p>
+                        <div class="ambiente-options" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;">
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="claro">Claro</a>
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="parcial-escuro">Parc. escuro</a>
+                            <a class="waves-effect waves-light btn-small blue ambiente-btn" data-valor="escuro">Escuro</a>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <p><strong>E quanto aos ruídos?</strong></p>
+                        <div class="ruidos-options" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;">
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="barulhento">Barulhento</a>
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="parcial-silencioso">Parc. silêncio</a>
+                            <a class="waves-effect waves-light btn-small blue ruido-btn" data-valor="silencioso">Silencioso</a>
+                        </div>
+                    </div>
+                    <div id="sugestao-ambiente-1-5" class="card-panel blue lighten-4 hidden" style="margin-top: 15px;">
+                        <p><i class="material-icons tiny">info</i> Alguns bebês realmente precisam de um ambiente mais ajustado, para que possam relaxar sem distrações. Experimente escurecer um pouco mais ou usar um ruído branco, caso não seja possível deixar mais silencioso.</p>
+                    </div>
+                `);
+
+                        // Configurar eventos para ambiente e ruídos
+                        setTimeout(() => {
+                            $('.ambiente-btn, .ruido-btn').on('click', function () {
+                                $(this).addClass('green').siblings().removeClass('green');
+
+                                // Verificar se precisa mostrar sugestão
+                                const ambiente = $('.ambiente-btn.green').data('valor');
+                                adicionarRespostaQuestionario("Ambiente", ambiente);
+
+                                const ruido = $('.ruido-btn.green').data('valor');
+                                adicionarRespostaQuestionario("Ruídos", ruido);
+
+
+                                if ((ambiente === 'claro' || ruido === 'barulhento')) {
+                                    $('#sugestao-ambiente-1-5').removeClass('hidden');
+                                } else {
+                                    $('#sugestao-ambiente-1-5').addClass('hidden');
+                                }
+                            });
+                        }, 100);
+
+                        return false;
+                    }
+                },
+                {
+                    id: "briga-dormir",
+                    texto: "Houve 'briga para dormir' ou muito choro?",
+                    opcoes: [
+                        { texto: "Sim", classe: "green" },
+                        { texto: "Não", classe: "red" }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
+                    handler: (resposta, perguntaEl) => {
+                        respostas.brigaDormir = resposta;
+                        adicionarRespostaQuestionario("Briga para dormir", resposta);
+
+                        return false;
+                    }
+                },
+                {
+                    id: "associacao-sono",
+                    texto: "Você tentou fazê-lo dormir sem alguma associação que sabe que o bebê tem?",
+                    subtexto: "Ex: Se tivesse mamado, ficado na cama compartilhada ou ficado no colo, teria dormido mais rápido?",
+                    opcoes: [
+                        { texto: "Sim", classe: "green" },
+                        { texto: "Não", classe: "red" }
+                    ],
+                    condicao: () => respostas.foraRotina === "Não",
+                    extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
+                    handler: (resposta, perguntaEl) => {
+                        respostas.associacaoSono = resposta;
+                        adicionarRespostaQuestionario("Tentou sem associação", resposta);
+                        perguntaEl.append(`<p class="green-text" style="margin-top: 15px;"><i class="material-icons tiny">check_circle</i> Continuando para análise da duração das sonecas...</p>`);
+                        return true;
+                    }
+                }
+            ];
+
+            // Função para comparar horários (similar à 1.4 mas com mensagens específicas)
+            function compararHorarios1_5(horarioReal, horarioSugerido, tempoEsperado) {
+                const minutosReal = converterHoraParaMinutos(horarioReal);
+                const minutosSugerido = converterHoraParaMinutos(horarioSugerido);
+
+                if (minutosReal <= minutosSugerido) {
+                    return {
+                        mensagem: `
+                    <div class="card-panel green lighten-4" style="margin-top: 15px;">
+                        <p><i class="material-icons">emoji_events</i> <strong>Boa, está dentro do esperado para a idade!</strong></p>
+                        <p>O horário que sentiu sono (${horarioReal}) está dentro do intervalo esperado (até ${horarioSugerido}).</p>
+                        <p><strong>Mas atenção:</strong> Lembre que se demorar demais para fazer dormir, você pode iniciar em um momento que o bebê já estará estressado, devido ao cansaço excessivo, o que dificultará bastante o seu ritual da soneca.</p>
+                    </div>
+                `
+                    };
+                } else {
+                    const diferenca = minutosReal - minutosSugerido;
+                    return {
+                        mensagem: `
+                    <div class="card-panel orange lighten-4" style="margin-top: 15px;">
+                        <p><i class="material-icons">warning</i> <strong>Atenção: precisa observar com mais cuidado</strong></p>
+                        <p>Ainda demorou mais que ${tempoEsperado} minutos para sentir sono, que costuma ser o intervalo que a maioria dos bebês com essa mesma idade levaria para sentir sono novamente.</p>
+                        <p><strong>Isso é importante pois</strong> se demorar demais para fazer dormir, você pode iniciar em um momento que o bebê já estará estressado, devido ao cansaço excessivo, o que dificultará bastante o seu ritual da soneca.</p>
+                        <p><small>Existem exceções, mas fica aqui o alerta de observar com um pouco mais de cuidado e se certificar do horário que seu bebê começou a sentir sono.</small></p>
+                    </div>
+                `
+                    };
+                }
+            }
+
+            function converterHoraParaMinutos(horaString) {
+                const [horas, minutos] = horaString.split(':').map(Number);
+                return horas * 60 + minutos;
+            }
+
+            function renderizarProximaPergunta() {
+                // Encontrar próxima pergunta que atenda às condições
+                let proximaPergunta = null;
+                let proximoIndex = -1;
+
+                for (let i = etapa; i < perguntas.length; i++) {
+                    if (!perguntas[i].condicao || perguntas[i].condicao()) {
+                        proximaPergunta = perguntas[i];
+                        proximoIndex = i;
+                        break;
+                    }
+                }
+
+                if (!proximaPergunta) {
+                    container.append(`<div class="card-panel green lighten-4"><p>Análise da situação 1.1 concluída!</p></div>`);
+                    return;
+                }
+
+                etapa = proximoIndex;
+                const pergunta = proximaPergunta;
+                const perguntaId = `pergunta-1-5-${etapa}`;
+
+                const perguntaHtml = `
+            <div id="${perguntaId}" class="pergunta-card" style="margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #f44336;">
+                <div class="pergunta-header">
+                    <span class="pergunta-number">${etapa + 1}/${perguntas.filter(p => !p.condicao || p.condicao()).length}</span>
+                    <h6 style="color: #f44336;">${pergunta.texto}</h6>
+                    ${pergunta.subtexto ? `<p class="grey-text">${pergunta.subtexto}</p>` : ''}
+                    ${pergunta.obs ? `<div>${pergunta.obs}</div>` : ''}
+                </div>
+                ${pergunta.opcoes ? `
+                <div class="opcoes-container" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0;">
+                    ${pergunta.opcoes.map(opcao => {
+                    const textoExibicao = window.innerWidth < 768 && opcao.compacto ? opcao.compacto : opcao.texto;
+                    return `
+                            <a class="waves-effect waves-light btn opcao-btn ${opcao.quebra ? 'quebra-linha' : ''}" 
+                               data-resposta="${opcao.texto}"
+                               style="margin: 5px; min-width: 140px; text-align: center; white-space: normal; word-wrap: break-word; height: auto; min-height: 36px; line-height: 1.4; padding: 8px 12px;">
+                                ${textoExibicao}
+                            </a>`;
+                }).join('')}
+                </div>
+                ` : ''}
+                ${pergunta.extra || ''}
+            </div>
+        `;
+
+                container.append(perguntaHtml);
+
+                // Aplicar classes de cor e configurar eventos
+                if (pergunta.opcoes) {
+                    pergunta.opcoes.forEach((opcao, index) => {
+                        $(`#${perguntaId} .opcao-btn`).eq(index).addClass(opcao.classe);
+                    });
+
+                    $(`#${perguntaId} .opcao-btn`).on('click', function () {
+                        const resposta = $(this).data('resposta');
+                        const perguntaEl = $(this).closest('.pergunta-card');
+
+                        $(this).addClass('darken-2 selected')
+                            .html(`${$(this).text()} <i class="material-icons right" style="font-size: 18px;">check</i>`);
+
+                        $(this).siblings('.opcao-btn')
+                            .addClass('disabled lighten-2')
+                            .off('click')
+                            .css('opacity', '0.7');
+
+                        perguntaEl.find('.pergunta-header h6').append(' <i class="material-icons green-text" style="font-size: 20px; vertical-align: middle;">check_circle</i>');
+
+                        const finalizar = pergunta.handler(resposta, perguntaEl);
+
+                        if (!finalizar) {
+                            setTimeout(() => {
+                                etapa++;
+                                renderizarProximaPergunta();
+                            }, 800);
+                        }
+                    });
+                }
+            }
+
+            // Iniciar primeira pergunta
+            renderizarProximaPergunta();
+        }
 
 // Função auxiliar para calcular próxima janela
 function calcularProximaJanela() {

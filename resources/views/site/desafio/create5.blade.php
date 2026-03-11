@@ -2645,7 +2645,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                             </div>
                         `);
                         }, 1000);
-                        return true; // Finaliza fluxo
+                        return false; // Finaliza fluxo
                     }
                     return false; // Continua para próxima pergunta
                 }
@@ -2658,7 +2658,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "Não", classe: "red" },
                     { texto: "Não sei", classe: "blue" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+            //   //  condicao: () => respostas.foraRotina === "Não",,
                 handler: (resposta, perguntaEl) => {
                                adicionarRespostaQuestionario("Dor atrapalhou", resposta);
  
@@ -2715,7 +2715,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "Imediatamente após sinais", classe: "green", compacto: "Imediatamente" },
                     { texto: "Após 15-20 minutos", classe: "orange", compacto: "15-20 min depois" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+           //    //  condicao: () => respostas.foraRotina === "Não",,
                 extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/qBaLf8aDLg4" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Assistir vídeo explicativo</a></p>`,
                 handler: (resposta, perguntaEl) => {
 
@@ -2734,7 +2734,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "Sim", classe: "green" },
                     { texto: "Não", classe: "red" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+           //    //  condicao: () => respostas.foraRotina === "Não",,
                 handler: (resposta, perguntaEl) => {
                                 adicionarRespostaQuestionario("Gatilho de choro", resposta);
 
@@ -2763,7 +2763,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
                     { texto: "Outro local", classe: "blue", compacto: "Outro" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+           //    //  condicao: () => respostas.foraRotina === "Não",,
                 handler: (resposta, perguntaEl) => {
                     respostas.localSono = resposta;
                                 adicionarRespostaQuestionario("Local do sono", resposta);
@@ -2822,7 +2822,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "Sim", classe: "green" },
                     { texto: "Não", classe: "red" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+             //  //  condicao: () => respostas.foraRotina === "Não",,
                 extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
                 handler: (resposta, perguntaEl) => {
                     respostas.brigaDormir = resposta;
@@ -2839,7 +2839,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     { texto: "Sim", classe: "green" },
                     { texto: "Não", classe: "red" }
                 ],
-                condicao: () => respostas.foraRotina === "Não",
+           //    //  condicao: () => respostas.foraRotina === "Não",,
                 extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
                 handler: (resposta, perguntaEl) => {
                     respostas.associacaoSono = resposta;
@@ -3333,7 +3333,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                             </div>
                         `);
                     }, 1000);
-                    return true; // Finaliza fluxo
+                    return false; // Finaliza fluxo
                 }
                 return false; // Continua para próxima pergunta
             }
@@ -3353,7 +3353,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     compacto: "Foi esse momento"
                 }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+        //   //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 respostas.confirmacaoHorario = resposta;
                 
@@ -3418,7 +3418,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Não", classe: "red" },
                 { texto: "Não sei", classe: "blue" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+         //  //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 adicionarRespostaQuestionario("Dor atrapalhou", resposta);
 
@@ -3474,7 +3474,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+         //  //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                adicionarRespostaQuestionario("Gatilho de choro", resposta);
 
@@ -3503,7 +3503,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
                 { texto: "Outro local", classe: "blue", compacto: "Outro" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 respostas.localSono = resposta;
                                 adicionarRespostaQuestionario("Local do sono", resposta);
@@ -3562,7 +3562,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
             handler: (resposta, perguntaEl) => {
                 respostas.brigaDormir = resposta;
@@ -3579,7 +3579,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
             handler: (resposta, perguntaEl) => {
                 respostas.associacaoSono = resposta;
@@ -3752,7 +3752,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                             </div>
                         `);
                     }, 1000);
-                    return true; // Finaliza fluxo
+                    return false; // Finaliza fluxo
                 }
                 return false; // Continua para próxima pergunta
             }
@@ -3772,7 +3772,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                     compacto: "Foi esse momento"
                 }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 respostas.confirmacaoHorario = resposta;
                 
@@ -3837,7 +3837,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Não", classe: "red" },
                 { texto: "Não sei", classe: "blue" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 adicionarRespostaQuestionario("Dor atrapalhou", resposta);
 
@@ -3893,7 +3893,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                adicionarRespostaQuestionario("Gatilho de choro", resposta);
 
@@ -3922,7 +3922,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
                 { texto: "Outro local", classe: "blue", compacto: "Outro" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             handler: (resposta, perguntaEl) => {
                 respostas.localSono = resposta;
                                 adicionarRespostaQuestionario("Local do sono", resposta);
@@ -3981,7 +3981,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
             handler: (resposta, perguntaEl) => {
                 respostas.brigaDormir = resposta;
@@ -3998,7 +3998,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                 { texto: "Sim", classe: "green" },
                 { texto: "Não", classe: "red" }
             ],
-            condicao: () => respostas.foraRotina === "Não",
+           //  condicao: () => respostas.foraRotina === "Não",,
             extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
             handler: (resposta, perguntaEl) => {
                 respostas.associacaoSono = resposta;
@@ -4171,7 +4171,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                             </div>
                         `);
                             }, 1000);
-                            return true; // Finaliza fluxo
+                            return false; // Finaliza fluxo
                         }
                         return false; // Continua para próxima pergunta
                     }
@@ -4191,7 +4191,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                             compacto: "Foi esse momento"
                         }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     handler: (resposta, perguntaEl) => {
                         respostas.confirmacaoHorario = resposta;
 
@@ -4256,7 +4256,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                         { texto: "Não", classe: "red" },
                         { texto: "Não sei", classe: "blue" }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     handler: (resposta, perguntaEl) => {
                         adicionarRespostaQuestionario("Dor atrapalhou", resposta);
 
@@ -4312,7 +4312,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                         { texto: "Sim", classe: "green" },
                         { texto: "Não", classe: "red" }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     handler: (resposta, perguntaEl) => {
                         adicionarRespostaQuestionario("Gatilho de choro", resposta);
 
@@ -4341,7 +4341,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                         { texto: "No próprio quarto", classe: "blue", compacto: "Seu quarto" },
                         { texto: "Outro local", classe: "blue", compacto: "Outro" }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     handler: (resposta, perguntaEl) => {
                         respostas.localSono = resposta;
                         adicionarRespostaQuestionario("Local do sono", resposta);
@@ -4400,7 +4400,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                         { texto: "Sim", classe: "green" },
                         { texto: "Não", classe: "red" }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     extra: `<p style="margin-top: 10px;"><a href="https://youtube.com/shorts/VAOuMO-9OZE?feature=share" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre brigas para dormir</a></p>`,
                     handler: (resposta, perguntaEl) => {
                         respostas.brigaDormir = resposta;
@@ -4417,7 +4417,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
                         { texto: "Sim", classe: "green" },
                         { texto: "Não", classe: "red" }
                     ],
-                    condicao: () => respostas.foraRotina === "Não",
+                   //  condicao: () => respostas.foraRotina === "Não",,
                     extra: `<p style="margin-top: 10px;"><a href="https://youtu.be/-FdKVp5mg4w" target="_blank" class="teal-text"><i class="material-icons tiny">play_circle_outline</i> Vídeo sobre associações de sono</a></p>`,
                     handler: (resposta, perguntaEl) => {
                         respostas.associacaoSono = resposta;

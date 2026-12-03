@@ -20,7 +20,31 @@ class Challenge extends Model
 
     protected $casts = [
         'analises' => 'array',
+        'resposta_liberada_em' => 'datetime',
     ];
+
+    public function temResposta()
+    {
+        return !empty($this->resposta_texto) || !empty($this->resposta_arquivo);
+    }
+
+    // A mãe só vê a resposta a partir da data de liberação (próximo dia útil)
+    public function respostaLiberada()
+    {
+        return $this->temResposta() && $this->resposta_liberada_em && $this->resposta_liberada_em->lte(now());
+    }
+
+    // Desafio enviado depois que o fluxo de análise por IA entrou em uso
+    public function usaAnaliseIa()
+    {
+        if ($this->temResposta()) {
+            return true;
+        }
+
+        $inicio = config('services.analise_ia.inicio');
+
+        return $inicio && $this->sended_at && \Carbon\Carbon::parse($this->sended_at)->gte(\Carbon\Carbon::parse($inicio));
+    }
     
     public function analyzes()
     {

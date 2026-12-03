@@ -73,6 +73,11 @@ Route::prefix('admin')->group(function () {
             Route::put('/relatorios/enviados/{id}', 'Admin\ChallengeController@getAnalise')->name('challenge.getanalise');
             Route::get('/relatorios/chats-atrasados', 'Admin\DashboardController@chats')->name('relatorios.chats-atrasados');
             Route::post('/challenges/upload-analise',  'Admin\ChallengeController@uploadAnalise')->name('challenge.upload.analise');
+
+            Route::get('/desafios/{id}/analise-ia', 'Admin\AnaliseIaController@show')->name('challenge.analise-ia');
+            Route::get('/desafios/{id}/analise-ia/exportar', 'Admin\AnaliseIaController@exportar')->name('challenge.analise-ia.exportar');
+            Route::put('/desafios/{id}/analise-ia', 'Admin\AnaliseIaController@salvar')->name('challenge.analise-ia.salvar');
+            Route::get('/desafios/{id}/analise-ia/arquivo', 'Admin\AnaliseIaController@arquivo')->name('challenge.analise-ia.arquivo');
            
             Route::get('/relatorios/clients', 'Admin\DashboardController@relatorioClientsIndex')->name('relatorios.clients.index');
             Route::any('/relatorios/clients/search', 'Admin\DashboardController@relatorioClientsSearch')->name('relatorios.clients.search');
@@ -152,6 +157,7 @@ Route::middleware('auth.client:clients')
         Route::put('/desafio/{id}/form/edit', 'Site\ChallengeController@analyzeUpdateForm')->name('analyze.form.update');
 
         Route::post('/desafio/{id}/chat', 'Site\ChallengeController@chatStore')->name('challenge.chat.store');
+        Route::get('/desafio/{id}/resposta/arquivo', 'Site\RespostaController@arquivo')->name('desafio.resposta.arquivo');
 
         Route::prefix('analises-individuais')->group(function () {
             Route::get('/', [AnaliseIndividualController::class, 'index'])->name('analises.individuais.index');

@@ -112,6 +112,9 @@
                             @if($challenge->status != 'INICIADO')
                                 <a class="btn btn-primary btn-sm mb-1" href="{{ route('challenge.meus.show', $challenge->id) }}">Ver Desafio</a>
                                 <a class="btn btn-warning btn-sm mb-1" href="{{ route('challenge.meus.respostas', $challenge->id) }}">Ver Respostas</a>
+                                <a class="btn {{ $challenge->temResposta() ? 'btn-success' : 'btn-secondary' }} btn-sm mb-1" href="{{ route('challenge.analise-ia', $challenge->id) }}">
+                                    Análise IA{{ $challenge->temResposta() ? ' ✓' : '' }}
+                                </a>
                                 @if(isset($challenge->chat))
                                     <a class="btn btn-success btn-sm mb-1" href="{{ route('challenge.meus.chat', $challenge->id) }}">Ver Chat</a>
                                 @endif

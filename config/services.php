@@ -33,4 +33,9 @@ return [
         'token' => env('TELEGRAM_BOT_TOKEN', 'YOUR BOT TOKEN HERE')
     ],
 
+    // Desafios finalizados a partir desta data (Y-m-d) seguem o fluxo de análise por IA
+    'analise_ia' => [
+        'inicio' => env('ANALISE_IA_INICIO'),
+    ],
+
 ];

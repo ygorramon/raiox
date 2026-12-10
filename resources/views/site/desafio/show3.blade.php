@@ -12,9 +12,7 @@
             <h6>1 - Preencha o desafio de 7 dias diariamente</h6>
             <h6>2 - A plataforma libera 1 dia por dia</h6>
             <h6>3 - Preencha os 7 dias de rotina, após isso preencha os dados dos passos 2, 3 e 4</h6>
-            <h6>4 - Após Finalizar o Desafio de 7 dias, GERALMENTE, em até 7 dias o dr Odilo analisará em vídeo seu desafio.
-            </h6>
-            <h6>5 - Sua análise em vídeo, bem como vídeos adicionais, ficarão disponíveis nessa plataforma.</h6>
+            <h6>4 - Após Finalizar o Desafio de 7 dias, sua análise ficará disponível nesta plataforma no próximo dia útil.</h6>
 
 
         </div>
@@ -1268,11 +1266,11 @@
                                                                     @endif    
                                                                                                 @if($challenge->status === "FINALIZADO")
                                                                                                     {{-- CASO 3: Nenhuma análise disponível --}}
-                                                                                                     @if($challenge->analise_video==null && $challenge->analises==null)
+                                                                                                     @if($challenge->analise_video==null && $challenge->analises==null && !$challenge->usaAnaliseIa())
                                                                                                     <div class="card-panel blue lighten-5">
                                                                                                         <i class="material-icons left">access_time</i>
                                                                                                         <strong>Análise em Andamento</strong><br>
-                                                                                                        Seu desafio foi finalizado. Em breve o Dr. Odilo irá avaliá-lo em vídeo e ficará disponível.
+                                                                                                        Seu desafio foi finalizado. Sua análise ficará disponível nesta plataforma no próximo dia útil.
                                                                                                     </div>
                                                                                                     @endif
 

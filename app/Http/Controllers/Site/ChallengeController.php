@@ -56,10 +56,9 @@ class ChallengeController extends Controller
     {
         $client = Auth::guard('clients')->user();
 
-        // Verifica se o cliente tem mais de 8 dias
-        $idadeCliente = Carbon::parse($client->created_at)->diffInDays(now());
-        $tipo = $idadeCliente > 8 ? '2' : '1';
-       // $tipo ='1';
+        // Todo desafio novo usa o formato novo de registro do dia (rotinas)
+        $tipo = '2';
+
         $challenge = $client->challenges()->create([
             'status' => 'INICIADO',
             'tipo' => $tipo

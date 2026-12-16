@@ -74,6 +74,7 @@ Route::prefix('admin')->group(function () {
             Route::get('/relatorios/chats-atrasados', 'Admin\DashboardController@chats')->name('relatorios.chats-atrasados');
             Route::post('/challenges/upload-analise',  'Admin\ChallengeController@uploadAnalise')->name('challenge.upload.analise');
 
+            Route::get('/analises', 'Admin\AnaliseIaController@fila')->name('challenge.analise-ia.fila');
             Route::get('/desafios/{id}/analise-ia', 'Admin\AnaliseIaController@show')->name('challenge.analise-ia');
             Route::get('/desafios/{id}/analise-ia/exportar', 'Admin\AnaliseIaController@exportar')->name('challenge.analise-ia.exportar');
             Route::put('/desafios/{id}/analise-ia', 'Admin\AnaliseIaController@salvar')->name('challenge.analise-ia.salvar');

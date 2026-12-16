@@ -14,7 +14,8 @@
             <div class="card">
                 <div class="card-content row">
                     <div class="col s12 ">
-                        <h3>Conclusão</h3>
+                        <h3>Prévia automática</h3>
+                                    <p class="orange-text text-darken-3">Esta prévia foi gerada automaticamente pela plataforma a partir dos seus registros. Ela não é a análise pessoal do Dr. Odilo, que você recebe depois de enviar o desafio.</p>
                         <textarea class="materialize-textarea">Finalmente chegamos ao fim da sua análise e eu vou listar aqui os pontos que precisam de ajustes, dentro do Método dos 4 Passos. Lembrando que essa foi uma análise automática, mas que nosso algoritmo consegue analisar o máximo de possibilidades de respostas e sempre trabalhamos para te dar as orientações mais precisas desde o primeiro momento.
             Sugiro fazer os ajustes na ordem de cada passo, assim como está listado abaixo: (Clique nos passos para Visualizar)</textarea>
 

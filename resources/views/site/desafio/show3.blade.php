@@ -123,7 +123,7 @@
                                                         class="btn  waves-effect  waves-light  red  "> Análise do Passo 4
                                                     </a><br><br>
                                                     <a href="{{  route('analyze.conclusao', $challenge->id)  }}"
-                                                        class="btn  waves-effect  waves-light  red  "> Conclusão </a><br>
+                                                        class="btn  waves-effect  waves-light  red  "> Ver prévia automática </a><br>
                                                 </div>
                                             </div>
                                             <div class="card">
@@ -565,17 +565,13 @@
                                                         <tr>
                                                             <td> CONCLUSÃO </td>
                                                             <td> Aguarde o contato do Dr Odilo <a href="{{  route('analyze.conclusao', $challenge->id)  }}"
-                                                                    class="btn  waves-effect  waves-light  red  "> Conclusão </a></td>
+                                                                    class="btn  waves-effect  waves-light  red  "> Ver prévia automática </a></td>
                                                         </tr>
                                                     @else
                                                         <tr>
-                                                            <td><a href="{{  route('analyze.conclusao', $challenge->id)  }}" class="btn  waves-effect  waves-light  red  ">
-                                                                    Conclusão </a></td>
+                                                            <td><a href="{{  route('analyze.conclusao', $challenge->id)  }}" class="btn  waves-effect  waves-light  red  "> Ver prévia automática </a></td>
                                                             <td>
-                                                                <form action="{{  route('desafio.finalizado', $challenge->id)  }}" method="POST">
-                                                                    @csrf
-                                                                    {{  method_field('PUT')  }}
-                                                                    <button class="btn">Finalizar Desafio</button>
+                                                                @include('site.desafio._enviar')
                                                             </td>
                                                         </tr>
                                                     @endif
@@ -1033,11 +1029,7 @@
                                                                 <td> PASSO 2 </td>
                                                                 @if(
                                                                 $challenge->formulario()->first()->passo4 == 'FEITO' &&
-                                                                date_format(now(), 'Y-m-d') >=
-                                                                date_format(
-                                                                    $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                    'Y-m-d'
-                                                                )
+                                                                true
                                                             )
                                                                     <td> <a href="{{  route('analyze.passo2_analise', $challenge->id)  }}" class="btn  waves-effect  waves-light  red  ">
                                                                             Análise Passo 2 </a> </td>
@@ -1054,11 +1046,7 @@
                                                                         <td> PASSO 3 Despertar </td>
                                                                         @if(
                                                                     $challenge->formulario()->first()->passo4 == 'FEITO' &&
-                                                                    date_format(now(), 'Y-m-d') >=
-                                                                    date_format(
-                                                                        $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                        'Y-m-d'
-                                                                    )
+                                                                    true
                                                                 )
                                                                             <td> <a href="{{  route('analyze.passo3_despertar.analise', $challenge->id)  }}"
                                                                                     class="btn  waves-effect  waves-light  red  "> Análise Passo 3 - Despertar </a></td>
@@ -1084,11 +1072,7 @@
                                                                             <td> PASSO 3 Rotina </td>
                                                                             @if(
                                                                         $challenge->formulario()->first()->passo4 == 'FEITO' &&
-                                                                        date_format(now(), 'Y-m-d') >=
-                                                                        date_format(
-                                                                            $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                            'Y-m-d'
-                                                                        )
+                                                                        true
                                                                     )
                                                                                 <td><a href="{{  route('analyze.passo3_rotina_sonecas.analise', $challenge->id)  }}"
                                                                                         class="btn  waves-effect  waves-light  red  ">
@@ -1115,11 +1099,7 @@
                                                                             <td> PASSO 3 Pilares </td>
                                                                             @if(
                                                                         $challenge->formulario()->first()->passo4 == 'FEITO' &&
-                                                                        date_format(now(), 'Y-m-d') >=
-                                                                        date_format(
-                                                                            $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                            'Y-m-d'
-                                                                        )
+                                                                        true
                                                                     )
                                                                                 <td> <a href="{{  route('analyze.passo3_pilares.analise', $challenge->id)  }}"
                                                                                         class="btn  waves-effect  waves-light  red  ">Análise Passo 3 - Pilares </a></td>
@@ -1150,11 +1130,7 @@
                                                                             <td> PASSO 4 </td>
                                                                             @if(
                                                                         $challenge->formulario()->first()->passo4 == 'FEITO' &&
-                                                                        date_format(now(), 'Y-m-d') >=
-                                                                        date_format(
-                                                                            $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                            'Y-m-d'
-                                                                        )
+                                                                        true
                                                                     )
                                                                                 <td> <a href="{{  route('analyze.passo4.analise', $challenge->id)  }}"
                                                                                         class="btn  waves-effect  waves-light  red  ">
@@ -1181,11 +1157,7 @@
                                                             @if  (
                                                             isset($challenge->formulario()->first()->id) && $challenge->formulario()->first()->passo4 == 'FEITO'
                                                             &&
-                                                            date_format(now(), 'Y-m-d') <
-                                                            date_format(
-                                                                $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                'Y-m-d'
-                                                            )
+                                                            false
                                                         )
                                                                 <tr>
                                                                     <td>Conclusão disponível em
@@ -1201,16 +1173,11 @@
                                                                 @if  (
                                                                                         isset($challenge->formulario()->first()->id) && $challenge->formulario()->first()->passo4 == 'FEITO'
                                                                                         &&
-                                                                                        date_format(now(), 'Y-m-d') >=
-                                                                                        date_format(
-                                                                                            $challenge->formulario()->first()->updated_at->addDays(1),
-                                                                                            'Y-m-d'
-                                                                                        )
+                                                                                        true
                                                                                     )
                                                                                             <tr>
                                                                                             <tr>
-                                                                                                <td><a href="{{  route('analyze.conclusao', $challenge->id)  }}" class="btn  waves-effect  waves-light  red  ">
-                                                                                                        Conclusão </a></td>
+                                                                                                <td><a href="{{  route('analyze.conclusao', $challenge->id)  }}" class="btn  waves-effect  waves-light  red  "> Ver prévia automática </a></td>
                                                                                                 <td> 
 
                                                                                                 @if($challenge->analise_video)
@@ -1390,11 +1357,7 @@
                                                                                                                                         @endforeach
                                                                                                                                     @endif
                                                                                                 @else
-                                                                                                        <form action="{{  route('desafio.finalizado', $challenge->id)  }}" method="POST">
-                                                                                                            @csrf
-                                                                                                            {{  method_field('PUT')  }}
-                                                                                                            <button class="btn">Finalizar/Enviar Desafio</button>
-                                                                                                        </form>
+                                                                                                        @include('site.desafio._enviar')
                                                                                                     @endif
                                                                                                 </td>
                                                                                             </tr>
@@ -1678,6 +1641,9 @@
             M.toast({
                 html: '{{  session('sucesso')  }}'
             })
+        @endif
+        @if (session('erro'))
+            M.toast({ html: @json(session('erro')) })
         @endif
         $(document).ready(function () {
             $('.collapsible').collapsible({

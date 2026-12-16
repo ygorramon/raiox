@@ -21,6 +21,7 @@ class Challenge extends Model
     protected $casts = [
         'analises' => 'array',
         'resposta_liberada_em' => 'datetime',
+        'rascunho_em' => 'datetime',
     ];
 
     public function temResposta()
@@ -46,6 +47,106 @@ class Challenge extends Model
         return $inicio && $this->sended_at && \Carbon\Carbon::parse($this->sended_at)->gte(\Carbon\Carbon::parse($inicio));
     }
     
+    // Data limite da análise pessoal: próximo dia útil após o envio
+    public function prazoAnalise()
+    {
+        return $this->sended_at ? \App\Support\DiaUtil::proximo($this->sended_at) : null;
+    }
+
+    public function diasRegistrados()
+    {
+        if ($this->tipo == 2) {
+            return $this->rotinas()->whereNotNull('data')->distinct()->count('day');
+        }
+
+        return $this->analyzes()->whereNotNull('timeWokeUp')->distinct()->count('day');
+    }
+
+    // Etapa única usada na lista da mãe, na tela do desafio e no painel
+    public function etapa()
+    {
+        $e = function ($codigo, $rotulo, $acao) {
+            return (object) compact('codigo', 'rotulo', 'acao');
+        };
+
+        if ($this->status === 'ABORTADO') {
+            return $e('abortado', 'Desafio encerrado', null);
+        }
+
+        if ($this->analise_video === 'antigo') {
+            return $e('nao_analisado', 'Não analisado (mais de 30 dias de rotina)', 'Recomendamos fazer um novo desafio.');
+        }
+
+        if ($this->sended_at) {
+            if ($this->respostaLiberada() || $this->analise_video || !empty($this->analises)) {
+                return $e('disponivel', 'Análise disponível', 'Abra o desafio para ver a sua análise.');
+            }
+            if (!$this->usaAnaliseIa()) {
+                return $e('enviado', 'Enviado', null);
+            }
+            $prazo = $this->prazoAnalise()->format('d/m/Y');
+            if ($this->rascunho_em) {
+                return $e('em_analise', 'Em análise', "Análise prevista até {$prazo}.");
+            }
+
+            return $e('enviado', 'Enviado', "Análise prevista até {$prazo}.");
+        }
+
+        $dias = $this->diasRegistrados();
+        if ($dias < 7) {
+            return $e('dias', "Dias registrados: {$dias} de 7", 'Registre o próximo dia da rotina.');
+        }
+
+        $form = $this->formulario()->first();
+        if (!$form || $form->passo4 !== 'FEITO') {
+            return $e('perguntas', 'Perguntas dos passos 2, 3 e 4', 'Responda os passos 2, 3 e 4.');
+        }
+
+        return $e('pronto', 'Pronto para enviar', 'Envie o desafio para análise do Dr. Odilo.');
+    }
+
+    public function podeEnviar()
+    {
+        return !$this->sended_at && $this->etapa()->codigo === 'pronto';
+    }
+
+    public function versoesAnalise()
+    {
+        return $this->hasMany('App\Models\AnaliseVersao')->orderByDesc('id');
+    }
+
+    public function temRascunho()
+    {
+        return !empty($this->rascunho_texto) || !empty($this->rascunho_arquivo);
+    }
+
+    // Rascunho diferente da versão que a mãe vê hoje
+    public function rascunhoPendente()
+    {
+        return $this->temRascunho() && (
+            $this->rascunho_texto !== $this->resposta_texto
+            || $this->rascunho_arquivo !== $this->resposta_arquivo
+            || !$this->respostaLiberada()
+        );
+    }
+
+    // Registros da mãe alterados depois da versão aprovada
+    public function dadosAlteradosAposAprovacao()
+    {
+        if (!$this->resposta_liberada_em) {
+            return false;
+        }
+        $ultima = collect([
+            $this->rotinas()->max('updated_at'),
+            $this->analyzes()->max('updated_at'),
+            optional($this->formulario()->first())->updated_at,
+        ])->filter()->map(function ($d) {
+            return \Carbon\Carbon::parse($d);
+        })->max();
+
+        return $ultima && $ultima->gt($this->resposta_liberada_em);
+    }
+
     public function analyzes()
     {
         return $this->hasMany('App\Models\Analyze');

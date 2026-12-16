@@ -254,6 +254,11 @@ return [
         ['header' => 'Desafios'],
         
         [
+            'text'    => 'Fila de análises',
+            'icon'    => 'fas fa-fw fa-clipboard-check',
+            'url'     => 'admin/analises',
+        ],
+        [
             'text'    => 'Desafios',
             'icon'    => 'fas fa-fw fa-share',
             'key'  => 'Desafios',

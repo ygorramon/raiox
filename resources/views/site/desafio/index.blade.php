@@ -35,25 +35,19 @@
                                         <thead><th>Desafio</th><th>Status</th><td>Ações</td></thead>
                                     @forelse ($challenges as $key => $challenge)
                                             <tr>
-                                            <td>{{$key + 1}}</td><td>{{$challenge->status}}
+                                            @php
+                                            $etapa = $challenge->etapa();
+                                        @endphp
+                                        <td>{{$key + 1}}</td><td>{{ $etapa->rotulo }}
+                                            @if ($etapa->acao)
+                                                <br><small>{{ $etapa->acao }}</small>
+                                            @endif
                                                   @if($challenge->status == 'RESPONDIDO') <br> ( Chat até <b>{{\Carbon\Carbon::parse($challenge->answered_at)->addDays(59)->format('d/m/y')}} </b> )
                                         <br><br>
                                          ( Restam <b>{{\Carbon\Carbon::parse($challenge->answered_at)->addDays(59)->diffInDays(now())}}</b> Dias de Chat ) 
                                          @endif
 
-                                        @if($challenge->status == 'FINALIZADO' && isset($challenge->answered_at))
-                                            @if(isset($challenge->analise_video))
-                                            @if($challenge->analise_video=='antigo')
-                                            Seu desafio não foi analisado por ter mais de 30 dias da rotina
-                                            @else
-                                                Desafio analisado - > Clique em Acessar para verificar
-                                                @endif
-                                            @else
-                                           
-@endif
-                                                
-                                        @endif
-                                            </td>
+                                        </td>
                                             <td><a href="{{route('desafio.show', $challenge->id)}}" > <span class="task-cat red">Acessar</span></a><br><br>
 
                                         </td>

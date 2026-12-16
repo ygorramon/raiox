@@ -763,12 +763,22 @@ Vamos conferir os próximos pontos.
             return redirect()->back();
         }
         $challenge = $this->repository->find($id);
+
+        // Toque duplo ou reenvio não altera o envio já registrado
+        if ($challenge->sended_at) {
+            return redirect()->route('desafio.show', $challenge->id);
+        }
+
+        if (!$challenge->podeEnviar()) {
+            return redirect()->route('desafio.show', $challenge->id)
+                ->with('erro', 'Ainda falta: ' . mb_strtolower($challenge->etapa()->acao, 'UTF-8'));
+        }
+
         $challenge->update([
             'status' => 'FINALIZADO', 'sended_at' => now(),
         ]);
-        //   $challenge->notify(new ChallengeTelegramNotification());
 
-        return redirect()->route('desafio.show', $challenge->id)->with('sucesso', 'Desafio Finalizado!');
+        return redirect()->route('desafio.show', $challenge->id)->with('sucesso', 'Desafio enviado para análise!');
     }
 
     public $message = [

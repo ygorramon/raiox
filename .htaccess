@@ -1,0 +1,5 @@
+# Só a pasta public/ pode ser servida; o restante do código (logs, storage, config) fica bloqueado
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?!public/) - [F,L]
+</IfModule>

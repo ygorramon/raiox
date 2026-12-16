@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Auth;
 use App\Models\Client;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Hash;
 
 class LoginClientController extends Controller
 {
@@ -31,24 +32,33 @@ class LoginClientController extends Controller
             'password' => 'required|min:6'
         ]);
 
-if(isset(Client::where('email',$request->email)->first()->expireAt)){
-if(Client::where('email',$request->email)->first()->expireAt>=date_format(now(),'Y-m-d')){
-        if (Auth::guard('clients')
-        ->attempt(['email' => $request->email, 'password' => $request->password,
-         'active' => 1
-        ], 
-                $request->get('remember'))) {
+        $client = Client::where('email', $request->email)->first();
 
-
-            return redirect()->intended('/desafios');
+        // Mesma resposta para e-mail inexistente e senha errada
+        if (!$client || !$client->password || !Hash::check($request->password, $client->password)) {
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('message', 'Usuário ou Senha incorretos');
         }
-        return back()
-        ->withInput($request->only('email', 'remember'))
-        ->with('message','Usuário ou Senha incorretos');
-    }}
-        return back()
-        ->withInput($request->only('email', 'remember'))
-        ->with('message','Usuário Expirado');
+
+        if (!$client->expireAt || Carbon::parse($client->expireAt)->lt(today())) {
+            $data = $client->expireAt ? ' em ' . Carbon::parse($client->expireAt)->format('d/m/Y') : '';
+
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('message', 'Seu acesso expirou' . $data . '. Para renovar, fale com o suporte.');
+        }
+
+        if ($client->active != 1) {
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->with('message', 'Seu acesso está desativado. Fale com o suporte.');
+        }
+
+        Auth::guard('clients')->login($client, $request->get('remember'));
+        $request->session()->regenerate();
+
+        return redirect()->intended('/desafios');
     }
 
     public function logout(Request $request)

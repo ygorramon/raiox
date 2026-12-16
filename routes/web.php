@@ -98,7 +98,7 @@ Route::prefix('admin')->group(function () {
 
 
 
-Route::middleware('auth.client:clients')
+Route::middleware(['auth.client:clients', 'client.challenge'])
     ->group(function () {
 
         Route::post('/logout', 'Auth\LoginClientController@logout')->name('clients.logout');
@@ -184,7 +184,7 @@ Route::get('/login', 'Auth\LoginClientController@showClientLoginForm');
 Route::get('/cadastro', 'Auth\RegisterClientController@showClientRegisterForm')->name('clientes.register');
 Route::get('/password/reset', 'Auth\ForgotPasswordClientController@showLinkRequestClientForm')->name('clientes.reset');
 Route::post('/cadastro', 'Auth\RegisterClientController@createClient')->name('clients.register');
-Route::post('/login', 'Auth\LoginClientController@clientLogin')->name('clients.login');
+Route::post('/login', 'Auth\LoginClientController@clientLogin')->middleware('throttle:10,1')->name('clients.login');
 Route::post('/password/email', 'Auth\ForgotPasswordClientController@sendResetLinkEmail')->name('clients.password.email');
 Route::get('client/reset/{token}', 'Auth\ResetPasswordClientController@showResetForm');
 Route::post('client/reset', 'Auth\ResetPasswordClientController@reset');
@@ -199,6 +199,7 @@ Route::get('/admin', function () {
     return redirect('/admin/login');
 });
 
-Route::post('/novo_usuario', 'Admin\ClientsController@apiUser');
-Route::post('/desativa_usuario', 'Admin\ClientsController@desativeUser');
-Route::post('/novo_usuario_terapeuta', 'Admin\ClientsController@apiUserTerapeuta');
+Route::middleware('webhook.token')->group(function () {
+    Route::post('/novo_usuario', 'Admin\ClientsController@apiUser');
+    Route::post('/desativa_usuario', 'Admin\ClientsController@desativeUser');
+});

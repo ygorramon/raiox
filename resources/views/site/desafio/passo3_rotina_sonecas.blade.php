@@ -113,24 +113,19 @@
                                                 <table>
                                                     <tr>
                                                         <td>
-                                                            Média de Janela de Sono Adequada
+                                                            Referência do guia para a idade (do despertar ao primeiro sinal de sono)
                                                         </td>
                                                         <td>
-                                                            {{getSinalSono(getIdade($client->birthBaby))->janelaIdealFim}} minutos
+                                                            @if($ref) {{ $ref->sinalMin }} a {{ $ref->sinalMax }} minutos @else Precisamos confirmar a idade @endif
                                                         </td>
                                                     </tr>
-                                                        <tr>
-                                                        <td>
-                                                            Média de Janela de Sono Adequado do seu Bebê
-                                                        </td>
-                                                        <td> @if($media_janelas == 0) {{getSinalSono(getIdade($client->birthBaby))->janelaIdealFim}}
-                                                             @else
-                                                            {{round($media_janelas, 0)}} 
-                                                            @endif Minutos
-                                                        </td>
                                                     <tr>
-
-
+                                                        <td>
+                                                            Média do seu bebê dentro da referência
+                                                        </td>
+                                                        <td>
+                                                            @if($media_janelas) {{ $media_janelas }} minutos @else Sem registros dentro da referência @endif
+                                                        </td>
                                                     </tr>
                                                 </table>
                                             </div>
@@ -169,31 +164,25 @@
                      <div class="card-content row">
                         <div class="col s12 m12 l12">
                             <label>Ajustes Rotina de Sonecas:</label>
-                          @if(count($janelas) > 0)
+                          @if(!$ref)
 
-                            <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Para que a sua compreensão fique mais clara, entenda que janela de sono é o equivalente à soma entre o intervalo que o bebê sentiu sono e o intervalo do ritual da soneca, ok?
+                                  <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Precisamos confirmar a idade do bebê antes de sugerir um tempo para observar os sinais de sono. Confira a data de nascimento em "Meus Dados".
+Enquanto isso, observe os sinais de sono e, ao percebê-los, comece a desacelerar e o ritual.</textarea>
+                          @elseif($media_janelas)
 
-    Com isso, vi que o seu bebê possui pelo menos uma janela de sono acima do esperado para a idade dele e para as necessidades de sono registradas.
-    Primeiro precisamos observar que a média de tempo que o seu bebê levou para sentir sono foi de   {{round($media_janelas, 0)}} minutos. E se não estiver claro, essa média foi de acordo com as suas anotações.
-    Além disso, é preciso entender que após o sentir sono, o bebê deve dormir em até 30 minutos, nor-malmente, já que se passar mais tempo acordado, as chances dele estar cansado demais para dormir bem, são muito grandes.
-    Por isso, podemos concluir que a MÉDIA de janela de sono do seu bebê, é de {{ round($media_janelas, 0) + 30}} minutos.
-    Com isso, sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até  {{round($media_janelas, 0)}} minutos, para que ele durma em até 30 minutos e permaneça dentro da janela de sono espera-da.
-    </textarea>
-                            @endif
-                          @if(count($janelas) == 0)
+                                  <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Para que a sua compreensão fique mais clara, entenda que janela de sono é a soma do tempo até o bebê dar o primeiro sinal de sono com o tempo do sinal até ele dormir, ok?
 
-                                                    <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Para que a sua compreensão fique mais clara, entenda que janela de sono é o equivalente à soma entre o intervalo que o bebê sentiu sono e o intervalo do ritual da soneca, ok?
-Com isso, vi que o seu bebê possui pelo menos uma janela de sono acima do esperado para a idade, que é de até {{getSinalSono(getIdade($client->birthBaby))->janelaIdealFim}} minutos, logo, precisaremos avaliar com calma cada um dos 5 pilares das sonecas.
-Mas sugiro, nesse primeiro momento, que busque janelas de sono de até {{getSinalSono(getIdade($client->birthBaby))->janelaIdealFim}} minutos, mas caso perceba sinais de sono antes disso, comece o desacelerar e o ritual.
-Saberemos com mais precisão quando conseguir observar bem os sinais de sono do bebê
+Nas sonecas em que o primeiro sinal apareceu dentro da referência para a idade ({{ $ref->sinalMin }} a {{ $ref->sinalMax }} minutos), o seu bebê levou em média {{ $media_janelas }} minutos para sentir sono. Essa média foi calculada a partir das suas anotações.
+Além disso, depois do sinal de sono, o bebê deve dormir em até {{ $ref->sinalAoSonoMax }} minutos, já que se passar mais tempo acordado, as chances dele estar cansado demais para dormir bem são muito grandes.
+Por isso, a janela de sono do seu bebê fica em torno de {{ $media_janelas + $ref->sinalAoSonoMax }} minutos.
+Com isso, sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos e permaneça dentro da janela de sono esperada.</textarea>
+                          @else
 
-     JANELA DE SONO MÁXIMA:
-                            {{getSinalSono(getIdade($client->birthBaby))->janelaIdealFim}} minutos
-
-
-
-                            </textarea>
-                        @endif
+                                  <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Para que a sua compreensão fique mais clara, entenda que janela de sono é a soma do tempo até o bebê dar o primeiro sinal de sono com o tempo do sinal até ele dormir, ok?
+Nas suas anotações, o primeiro sinal de sono não apareceu dentro da referência para a idade, que é de {{ $ref->sinalMin }} a {{ $ref->sinalMax }} minutos, logo, precisaremos avaliar com calma cada um dos 5 pilares das sonecas.
+Mas sugiro, nesse primeiro momento, que comece a observar os sinais a partir de {{ $ref->sinalMin }} minutos acordado e que, ao perceber o sinal, comece o desacelerar e o ritual, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos.
+Saberemos com mais precisão quando conseguir observar bem os sinais de sono do bebê.</textarea>
+                          @endif
                         </div>
                     </div>
 

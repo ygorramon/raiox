@@ -268,7 +268,15 @@
 
                 <!-- Histórico de Sonecas -->
                 @php
-    $sonecas = json_decode($rotina->historicoSonecas, true);
+    $sonecas = \App\Services\AnaliseRotina::decodificar($rotina->historicoSonecas);
+    $diaCalc = \App\Services\AnaliseRotina::dia($rotina, optional($rotina->challenge->client)->birthBaby);
+    $fmtMin = function ($v) { return $v === null ? 'Não informado' : $v . ' min'; };
+    // As recomendações seguem a regra atual, não a classificação gravada no dia
+    if (is_array($sonecas)) {
+        foreach ($sonecas as $i => $s) {
+            $sonecas[$i]['situacao'] = $diaCalc->sonecas[$i]->codigoInterno ?? null;
+        }
+    }
                 @endphp
 
                 @if($sonecas)
@@ -278,22 +286,29 @@
                             <div class="soneca-item">
                                 <div class="soneca-header">
                                     <div class="soneca-numero">Soneca #{{ $soneca['numero'] }}</div>
-                                    <div class="status-badge status-ideal">{{ $soneca['detalhes']['janela']['status'] ?? 'Sem status' }}</div>
                                 </div>
+                                @php $c = $diaCalc->sonecas[$index] ?? null; @endphp
 
                                 <div class="detalhes-grid">
                                     <div>
                                         <strong>⏰ Horários:</strong><br>
-                                        Sentiu sono: {{ $soneca['sentiuSono'] ?? 'N/A' }}<br>
-                                        Início: {{ $soneca['inicio'] }}<br>
-                                        Término: {{ $soneca['termino'] }}<br>
-                                        Duração: {{ $soneca['duracao'] }}min
+                                        Acordou: {{ $c->acordou ?? 'Não informado' }}<br>
+                                        Primeiro sinal de sono: {{ $c->sinal ?? 'Não informado' }}<br>
+                                        Início da tentativa: {{ $c->tentativa ?? 'Não informado' }}<br>
+                                        Dormiu: {{ $c->inicio ?? 'Não informado' }}<br>
+                                        Acordou da soneca: {{ $c->fim ?? 'Não informado' }}
                                     </div>
 
                                     <div>
-                                        <strong>📊 Métricas:</strong><br>
-                                        Janela de sono: {{ $soneca['janelaSono'] }}min<br>
-                                      
+                                        <strong>📊 Intervalos:</strong><br>
+                                        Do despertar ao primeiro sinal: {{ $fmtMin($c->ateSinal ?? null) }}
+                                        @if($diaCalc->faixa) <small>(referência {{ $diaCalc->faixa->sinalMin }} a {{ $diaCalc->faixa->sinalMax }} min)</small>@endif<br>
+                                        Do sinal ao sono: {{ $fmtMin($c->sinalAoSono ?? null) }}
+                                        @if($diaCalc->faixa) <small>(referência até {{ $diaCalc->faixa->sinalAoSonoMax }} min)</small>@endif<br>
+                                        Tempo de tentativa: {{ $fmtMin($c->tempoTentativa ?? null) }}<br>
+                                        Janela até adormecer: {{ $fmtMin($c->janela ?? null) }}<br>
+                                        Duração da soneca: {{ $fmtMin($c->duracao ?? null) }}@if($c && $c->curta) <small>(abaixo de 40 min)</small>@endif
+                                        @if(!$diaCalc->faixa)<br><small>Precisamos confirmar a idade do bebê para comparar com a referência.</small>@endif
                                     </div>
 
                                     @if(isset($soneca['associacoes']))
@@ -330,12 +345,7 @@
                                     <!-- As recomendações serão carregadas aqui via JavaScript -->
                                 </div>
 
-                                @if(isset($soneca['detalhes']['janela']['recomendacao']))
-                                    <div style="margin-top: 15px; padding: 12px; background: #E8F5E8; border-radius: 8px; border-left: 4px solid #4CAF50;">
-                                        <strong>💡 Recomendação:</strong><br>
-                                        {{ $soneca['detalhes']['janela']['recomendacao'] }}
-                                    </div>
-                                @endif
+
                             </div>
                         @endforeach
                     </div>
@@ -408,7 +418,12 @@
 
                 <!-- Resumo do Dia -->
                 @php
-    $resumo = json_decode($rotina->resumo, true);
+    // Resumo recalculado a partir dos horários (mesma regra das outras telas)
+    $resumo = [
+        'totalSonecas' => count($diaCalc->sonecas),
+        'totalDespertares' => count($diaCalc->despertares),
+        'tempoTotalSonecas' => $diaCalc->totalSonecas,
+    ];
                 @endphp
 
                 @if($resumo)
@@ -458,10 +473,12 @@
             if (container.style.display === 'none') {
                 // Carrega as recomendações
                 const soneca = historicoSonecas[sonecaIndex];
-                const codigoAnalise = soneca.situacao || '1.1';
+                const codigoAnalise = soneca.situacao;
                 const duracao = soneca.duracao || 0;
 
-                container.innerHTML = carregarRecomendacoesAccordion(codigoAnalise, duracao, sonecaIndex);
+                container.innerHTML = codigoAnalise
+                    ? carregarRecomendacoesAccordion(codigoAnalise, duracao, sonecaIndex)
+                    : '<p>Precisamos confirmar a idade do bebê e os horários desta soneca antes de mostrar recomendações.</p>';
                 container.style.display = 'block';
                 button.innerHTML = '▼ Ocultar Recomendações';
                 button.style.background = '#f57c00';
@@ -662,7 +679,7 @@
                 // ... (adicione os outros casos conforme seu código original)
 
                 default:
-                    recomendacoesHTML += `<p>Análise em andamento para código: ${codigoAnalise}</p>`;
+                    recomendacoesHTML += `<p>Sem recomendação automática para esta soneca.</p>`;
             }
 
             // Recomendações baseadas na duração

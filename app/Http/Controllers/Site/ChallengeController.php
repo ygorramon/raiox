@@ -103,8 +103,8 @@ class ChallengeController extends Controller
         $client = Auth::guard('clients')->user();
 
        
-        $analyze = Raiox::find($id);
-        
+        $analyze = $client->raioxs()->findOrFail($id);
+
         $ritual = $analyze->rituals()->first();
        
         $naps = $analyze->naps()->get();
@@ -674,6 +674,13 @@ Vamos conferir os próximos pontos.
         }
 
         $client= $challenge->client;
+
+        // Sem idade válida não há referência para o registro do dia
+        if (!\App\Support\ReferenciaSono::faixa($client->birthBaby)) {
+            return redirect()->route('client.profile.edit')
+                ->with('error', 'Precisamos confirmar a data de nascimento do bebê antes de registrar o dia. Confira e salve os seus dados.');
+        }
+
         return view('site.desafio.create5', compact('challenge', 'day','client'));
     }
     public function analyzeCreateForm($id)
@@ -2015,19 +2022,34 @@ Vamos conferir os próximos pontos.
 
     public function messageEdit($id)
     {
-        $message = Message::find($id);
+        $message = $this->findOwnMessage($id);
         return view('site.desafio.edit-message', compact('message'));
     }
 
     public function messageUpdate(Request $request, $id)
     {
-        $message = Message::find($id);
+        $message = $this->findOwnMessage($id);
         $message->update(['content' => $request->content]);
 
         $challenge = $message->chat->challenge()->first();
 
 
         return redirect()->route('desafio.show', $challenge->id);
+    }
+
+    /**
+     * Mensagem enviada pela própria mãe (type 1) em um desafio dela.
+     */
+    private function findOwnMessage($id)
+    {
+        $message = Message::findOrFail($id);
+        $challenge = $message->chat->challenge()->first();
+
+        if ($message->type != 1 || !$challenge || $challenge->client_id != Auth::guard('clients')->id()) {
+            abort(404);
+        }
+
+        return $message;
     }
 
     public  $messageClient = [
@@ -2127,7 +2149,7 @@ Vamos conferir os próximos pontos.
     {
 
 
-        $doubt = Doubt::find($id);
+        $doubt = Auth::guard('clients')->user()->doubts()->findOrFail($id);
 
         return view('site.desafio.myquery-show', compact('doubt'));
     }
@@ -2271,36 +2293,65 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
     public function conclusao($id)
     {
         $challenge = Challenge::find($id);
-        $client = Auth::guard('clients')->user();
+        $client = $challenge->client;
         $babyAge = getIdade($client->birthBaby);
-        $qtd_dias_acordou_cedo = count($challenge->analyzes->where('timeWokeUp', '<', '06:00:00'));
-        $qtd_dias_acordou_tarde = count($challenge->analyzes->where('timeWokeUp', '>', '08:00:00'));
-        $qtd_sonecas_inadequadas = count($challenge->naps->where('duration', '<', 40));
 
+        $r = $this->referenciaJanelas($challenge);
+        $ref = $r->ref;
+        $janelas = $r->janelas;
+        $media_janelas = $r->media;
+        $semana = $r->semana;
+        $qtd_dias_acordou_cedo = $r->diasCedo;
+        $qtd_dias_acordou_tarde = $r->diasTarde;
+        $qtd_sonecas_inadequadas = $r->qtdCurtas;
+
+        return view('site.desafio.conclusao', compact('client', 'babyAge', 'challenge', 'janelas', 'media_janelas', 'ref', 'semana', 'qtd_sonecas_inadequadas', 'qtd_dias_acordou_cedo', 'qtd_dias_acordou_tarde'));
+    }
+
+    // Regra única (guia D7) para janelas, sonecas curtas e horário de despertar, nos dois formatos
+    private function referenciaJanelas(Challenge $challenge)
+    {
+        $client = $challenge->client;
+        $semana = null;
         $janelas = [];
 
-        foreach ($challenge->naps as $nap) {
-            if ((($nap->window - $nap->windowSignalSlept) < getSinalSono(getIdade($client->birthBaby))->janelaIdealFim) && (($nap->window - $nap->windowSignalSlept) >= getSinalSono(getIdade($client->birthBaby))->janelaIdealInicio)) {
-                array_push($janelas, $nap->window - $nap->windowSignalSlept);
+        if ($challenge->tipo == 2) {
+            $semana = \App\Services\AnaliseRotina::semana($challenge);
+            $ref = $semana->faixa;
+            foreach ($semana->dias as $dia) {
+                foreach ($dia->sonecas as $soneca) {
+                    if ($soneca->avalSinal === 'dentro') {
+                        $janelas[] = $soneca->ateSinal;
+                    }
+                }
             }
-        }
-
-        foreach ($challenge->rituals as $ritual) {
-            if ($ritual->window < getSinalSono(getIdade($client->birthBaby))->janelaIdealFim && $ritual->window >= getSinalSono(getIdade($client->birthBaby))->janelaIdealInicio) {
-                array_push($janelas, $ritual->window);
-            }
-        }
-
-        if (count($janelas) > 0) {
-            $media_janelas = array_sum($janelas) / count($janelas);
+            $qtdCurtas = $semana->qtdCurtas;
+            $diasCedo = $semana->diasAntesDas6;
+            $diasTarde = $semana->diasDepoisDas8;
         } else {
-            $media_janelas = 0;
+            $ref = \App\Support\ReferenciaSono::faixa($client->birthBaby);
+            foreach ($challenge->naps as $nap) {
+                $ateSinal = $nap->window - $nap->windowSignalSlept;
+                if ($ref && $ateSinal >= $ref->sinalMin && $ateSinal <= $ref->sinalMax) {
+                    $janelas[] = $ateSinal;
+                }
+            }
+            $qtdCurtas = count($challenge->naps->where('duration', '<', \App\Support\ReferenciaSono::SONECA_CURTA));
+            $comHorario = $challenge->analyzes->whereNotNull('timeWokeUp');
+            $diasCedo = count($comHorario->where('timeWokeUp', '<', '06:00:00'));
+            $diasTarde = count($comHorario->where('timeWokeUp', '>', '08:00:00'));
         }
 
-
-
-
-        return view('site.desafio.conclusao', compact('client', 'babyAge', 'challenge', 'janelas', 'media_janelas', 'qtd_sonecas_inadequadas', 'qtd_dias_acordou_cedo', 'qtd_dias_acordou_tarde', 'qtd_sonecas_inadequadas'));
+        return (object) [
+            'ref' => $ref,
+            'semana' => $semana,
+            'janelas' => $janelas,
+            // Sem idade válida ou sem registro dentro da faixa não há média; nunca devolve 0
+            'media' => count($janelas) ? (int) round(array_sum($janelas) / count($janelas)) : null,
+            'qtdCurtas' => $qtdCurtas,
+            'diasCedo' => $diasCedo,
+            'diasTarde' => $diasTarde,
+        ];
     }
     public function passo3_rotina_sonecas_analise($id)
     {
@@ -2356,7 +2407,7 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
         }
 
         return view('site.desafio.passo3_despertar', compact('client', 'challenge', 'orientação_acordou_cedo', 'orientação_acordou_tarde', 'orientação_acordou_bem'));
-    }else if($challenge->tipo=2){
+    }else if($challenge->tipo==2){
             $client = Challenge::find($id)->client;
             $qtd_dias_acordou_cedo = count($challenge->rotinas->where('inicioDia', '<', '06:00:00'));
             $qtd_dias_acordou_tarde = count($challenge->rotinas->where('inicioDia', '>', '08:00:00'));
@@ -2381,6 +2432,16 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
 	Gostaria apenas de lembrar que se você conseguir manter o intervalo entre o despertar mais cedo e o mais tarde em 1 hora, você certamente conseguirá muito mais previsibilidade para o seu dia e poderá se organizar melhor. Ou seja, esse ajuste mais refinado é muito mais para você do que para o seu bebê.
 ";
             }
+            $semana = \App\Services\AnaliseRotina::semana($challenge);
+            if ($semana->inicioDiaMin !== null) {
+                $variacao = "Nos dias registrados, o dia começou entre {$semana->inicioDiaMin} e {$semana->inicioDiaMax} (variação de {$semana->variacaoInicioDia} minutos).";
+                if ($orientação_acordou_bem !== "") {
+                    $orientação_acordou_bem = $variacao . "\n" . $orientação_acordou_bem;
+                } else {
+                    $orientação_acordou_cedo = $orientação_acordou_cedo !== "" ? $variacao . "\n" . $orientação_acordou_cedo : $orientação_acordou_cedo;
+                    $orientação_acordou_tarde = $orientação_acordou_cedo === "" && $orientação_acordou_tarde !== "" ? $variacao . "\n" . $orientação_acordou_tarde : $orientação_acordou_tarde;
+                }
+            }
             return view('site.desafio.passo3_despertar_novo', compact('client', 'challenge', 'orientação_acordou_cedo', 'orientação_acordou_tarde', 'orientação_acordou_bem'));
 
         }
@@ -2389,104 +2450,17 @@ Faça o seu melhor, mas caso tenha dificuldades com as sonecas, conversaremos co
 
     public function passo3_rotina_sonecas($id)
     {
-        
         $challenge = Challenge::find($id);
-        if($challenge->tipo==1){
-        $client = Challenge::find($id)->client;
-        $qtd_sonecas_inadequadas = count($challenge->naps->where('duration', '<', 40));
+        $client = $challenge->client;
 
-        $janelas = [];
-        foreach ($challenge->naps as $nap) {
-            if ((($nap->window - $nap->windowSignalSlept) < getSinalSono(getIdade($client->birthBaby))->janelaIdealFim) && (($nap->window - $nap->windowSignalSlept) >= getSinalSono(getIdade($client->birthBaby))->janelaIdealInicio)) {
-                array_push($janelas, $nap->window - $nap->windowSignalSlept);
-                
-            }
-        }
+        $r = $this->referenciaJanelas($challenge);
+        $ref = $r->ref;
+        $janelas = $r->janelas;
+        $media_janelas = $r->media;
+        $semana = $r->semana;
+        $qtd_sonecas_inadequadas = $r->qtdCurtas;
 
-        foreach ($challenge->rituals as $ritual) {
-            if ($ritual->window < getSinalSono(getIdade($client->birthBaby))->janelaIdealFim && $ritual->window >= getSinalSono(getIdade($client->birthBaby))->janelaIdealInicio) {
-                array_push($janelas, $ritual->window);
-            }
-        }
-        
-        if (count($janelas) > 0) {
-            $media_janelas = array_sum($janelas) / count($janelas);
-        } else {
-            $media_janelas = 0;
-        }
-
-
-        return view('site.desafio.passo3_rotina_sonecas', compact('challenge', 'client', 'janelas', 'media_janelas', 'qtd_sonecas_inadequadas'));
-        }else if($challenge->tipo==2){
-            // Carrega o challenge com suas rotinas
-            $challenge = Challenge::with(['client', 'rotinas'])
-                ->findOrFail($id);
-
-            $client = $challenge->client;
-            $idade = getIdade($client->birthBaby);
-            $sinalSono = getSinalSono($idade);
-
-            $janelas = collect();
-            $qtd_sonecas_inadequadas = 0;
-
-            foreach ($challenge->rotinas as $rotina) {
-                // Processa sonecas do histórico
-                if (!empty($rotina->historicoSonecas)) {
-                    $sonecas = collect(json_decode($rotina->historicoSonecas, true));
-
-                    foreach ($sonecas as $soneca) {
-                        // Conta sonecas inadequadas (duração < 40)
-                        if (isset($soneca['duracao']) && $soneca['duracao'] < 40) {
-                            $qtd_sonecas_inadequadas++;
-                        }
-
-                        // Aqui temos um problema: no JSON não tem windowSignalSlept
-                        // Como você quer calcular a janela agora?
-                        // Temos janelaSono, sentiuSono e inicio
-
-                        // OPÇÃO 1: Usar janelaSono diretamente (se já for o cálculo que precisa)
-                        if (isset($soneca['janelaSono'])) {
-                            $janelaCalculada = $soneca['janelaSono'];
-
-                            if (
-                                $janelaCalculada >= $sinalSono->janelaIdealInicio
-                                && $janelaCalculada < $sinalSono->janelaIdealFim
-                            ) {
-                                $janelas->push($janelaCalculada);
-                            }
-                        }
-
-                        // OPÇÃO 2: Calcular diferença entre sentiuSono e inicio
-                        // if (isset($soneca['sentiuSono'], $soneca['inicio'])) {
-                        //     $horaSinal = Carbon::createFromFormat('H:i', $soneca['sentiuSono']);
-                        //     $horaInicio = Carbon::createFromFormat('H:i', $soneca['inicio']);
-                        //     $janelaCalculada = $horaSinal->diffInMinutes($horaInicio);
-                        //     
-                        //     if ($janelaCalculada >= $sinalSono->janelaIdealInicio 
-                        //         && $janelaCalculada < $sinalSono->janelaIdealFim) {
-                        //         $janelas->push($janelaCalculada);
-                        //     }
-                        // }
-                    }
-                }
-
-                // Processa ritual noturno - ATENÇÃO: Agora está em resumo?
-                // No JSON não vejo mais ritual separado, parece estar no resumo
-                // Você precisa me dizer onde está o window do ritual agora
-            }
-
-            $media_janelas = $janelas->isNotEmpty()
-                ? $janelas->avg()
-                : 0;
-
-            return view('site.desafio.passo3_rotina_sonecas', compact(
-                'challenge',
-                'client',
-                'janelas',
-                'media_janelas',
-                'qtd_sonecas_inadequadas'
-            ));
-        }
+        return view('site.desafio.passo3_rotina_sonecas', compact('challenge', 'client', 'janelas', 'media_janelas', 'ref', 'semana', 'qtd_sonecas_inadequadas'));
     }
     public function passo3_rotina_sonecas2($id)
     {
@@ -2585,18 +2559,24 @@ dd($janelas);
                 'ajustes_salto' => $request->conclusao_salto,
                 'ajustes_angustia' => $request->conclusao_angustia,
                 'ajustes_telas' => $request->conclusao_telas,
-                'telas' => $request->conclusao_telas,
+                'telas' => $request->telas,
                 'angustia' => $request->angustia,
                 'angustia_campo_visao' => $request->angustia_sim_campo,
                 'angustia_pai_atende' => $request->angustia_sim_pai,
                 'ajuste_exterogestacao' => $request->ajuste_exterogestacao,
-                'fome_pediatra' => $request->ajuste_exterogestacao,
+                'fome_pediatra' => $request->fome_pediatra,
                 'fome_peso_adequado' => $request->fome_peso_atual,
-                'fome_peso_atual' => $request->fome_peso_atual,
                 'fome_ganho_peso' => $request->fome_ganho_peso,
                 'fome_urina' => $request->fome_fraldas,
-                'fome_evacuacao' => $request->fome_evacuacoes,
-                'fome_evacuacao' => $request->fome_evacuacoes,
+                'fome_evacuacoes' => $request->fome_evacuacoes ?? $request->fome_evacuacao,
+                'dor' => $request->dor,
+                'dor_tipos' => implode(', ', array_keys(array_filter([
+                    'cólica' => $request->dor_colica == 'S',
+                    'refluxo' => $request->dor_refluxo == 'S',
+                    'dentes' => $request->dor_dente == 'S',
+                    'outra' => $request->dor_outra == 'S',
+                ]))) ?: null,
+                'dor_outra_descricao' => $request->dor_outra_descricao,
                 'salto' => $request->salto,
                 'salto_marcos' => $request->salto_marcos,
                 'passo2' => 'FEITO'
@@ -2675,12 +2655,14 @@ dd($janelas);
         if ($request->passo4 == "FEITO") {
             $challenge->formulario()->update(
                 [
+                    'associacao_soneca_colo' => $request->associacao_soneca_colo,
                     'associacao_soneca_mamar' => $request->associacao_soneca_mamar,
                     'associacao_soneca_cc' => $request->associacao_soneca_cc,
                     'associacao_soneca_rede' => $request->associacao_soneca_rede,
                     'associacao_soneca_chupar_dedo'  => $request->associacao_soneca_chupar_dedo,
                     'associacao_soneca_chupeta'                => $request->associacao_soneca_chupeta,
                     'associacao_soneca_ruido'                => $request->associacao_soneca_ruido,
+                    'associacao_soneca_naninha' => $request->associacao_soneca_naninha,
                     'associacao_sono_colo' => $request->associacao_sono_colo,
                     'associacao_sono_mamar' => $request->associacao_sono_mamar,
                     'associacao_sono_cc' => $request->associacao_sono_cc,

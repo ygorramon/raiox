@@ -654,7 +654,8 @@
         <div class="card">
     <div class="card-content">
         <span class="card-title">Informações do Bebê</span>
-        <p>Idade: {{ \Carbon\Carbon::parse($client->birthBaby)->diffInMonths() }} meses | Tempo acordado esperado: {{ calcularTempoAcordado($client->birthBaby) }} minutos</p>
+        @php $refTopo = \App\Support\ReferenciaSono::faixa($client->birthBaby); @endphp
+        <p>Idade: {{ $refTopo->idadeMeses }} meses | Primeiro sinal de sono esperado: {{ $refTopo->sinalMin }} a {{ $refTopo->sinalMax }} minutos acordado</p>
         
         <div class="center-align" id="container-botao-iniciar">
             <a class="waves-effect waves-light btn-large teal modal-trigger" href="#modal-inicio-dia" id="btn-iniciar-rotina">
@@ -1228,10 +1229,14 @@
 
         let inicioDia = '';
         let dia = '';
-        let tempoAcordado = {{ calcularTempoAcordado($client->birthBaby) }};
+        @php $refD7 = \App\Support\ReferenciaSono::faixa($client->birthBaby); @endphp
+        // Referência única do guia D7 (mesma regra do histórico, dos passos e do TXT)
+        const REF_D7 = @json($refD7);
+        // Até quando o primeiro sinal de sono é esperado
+        let tempoAcordado = REF_D7.sinalMax;
         let sonecasRealizadas = 0;
         let historicoSonecas = [];
-        let idadeBebe = {{ \Carbon\Carbon::parse($client->birthBaby)->diffInMonths() }};
+        let idadeBebe = REF_D7.idadeMeses;
         let horarioSugeridoSono = '';
         let horarioSugeridoSoneca = '';
         let ultimoHorarioAcordou = '';
@@ -1244,12 +1249,12 @@
         // Variáveis para análise de soneca
 const parametrosJanelaSono = {
        // janela ideal em minutos
-    maxima: {{ calcularTempoAcordado($client->birthBaby) }} + 40,     // janela máxima em minutos
+    maxima: REF_D7.sinalMax + REF_D7.sinalAoSonoMax,     // janela máxima em minutos
 };
 
     const parametrosJanelaSinalSono = {
         // janela ideal em minutos
-        maxima: {{ calcularTempoAcordado($client->birthBaby) }},     // janela máxima em minutos
+        maxima: REF_D7.sinalMax,     // até o primeiro sinal de sono
     };
 
 const parametrosDuracaoSoneca = {
@@ -1296,7 +1301,7 @@ const parametrosDuracaoSoneca = {
     const [hora, minuto] = ultimoHorarioAcordou.split(':');
     const minutosInicio = parseInt(hora) * 60 + parseInt(minuto);
     const minutosSugestaoSono = minutosInicio + tempoAcordado;
-    const minutosSugestaoSoneca = minutosSugestaoSono + 40;
+    const minutosSugestaoSoneca = minutosSugestaoSono + REF_D7.sinalAoSonoMax;
 
     // Formatar horários
     const formatarHora = (minutos) => {
@@ -1509,7 +1514,7 @@ function salvarInicioDia() {
             const [hora, minuto] = ultimoHorarioAcordou.split(':');
             const minutosInicio = parseInt(hora) * 60 + parseInt(minuto);
             const minutosSugestaoSono = minutosInicio + tempoAcordado;
-            const minutosSugestaoSoneca = minutosSugestaoSono + 40;
+            const minutosSugestaoSoneca = minutosSugestaoSono + REF_D7.sinalAoSonoMax;
 
             // Formatar horários
             const formatarHora = (minutos) => {
@@ -2087,7 +2092,6 @@ function mostrarResultadoAnaliseComAssociacoes(analiseJanela, analiseDuracao, si
      $('#resultado-analise').html(`
         <div class="card-panel ${situacaoGeral.classe} lighten-4">
             <h5>${situacaoGeral.titulo || situacaoGeral.mensagem}</h5>
-            <p><strong>Código:</strong> ${situacaoGeral.codigo}</p>
             
             <div class="divider"></div>
             
@@ -2114,13 +2118,16 @@ function mostrarResultadoAnaliseComAssociacoes(analiseJanela, analiseDuracao, si
             <div class="row">
                 <div class="col s12 m6">
                     <h6>📊 Análise da Janela</h6>
-                    <p><strong>Duração sinal→sono:</strong> ${janelaSinalSono} min</p>
+                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono} min <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
+                    <p><strong>Do sinal ao sono:</strong> ${calcularDuracao(sentiuSono, inicio)} min <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
+                    <p><strong>Janela até adormecer:</strong> ${janelaSono} min</p>
+                    <p><strong>Tempo de tentativa:</strong> Não informado</p>
                     <p><strong>Status:</strong> ${analiseJanela.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseJanela.recomendacao}</p>
                 </div>
                 <div class="col s12 m6">
                     <h6>⏱️ Análise da Duração</h6>
-                    <p><strong>Duração total:</strong> ${duracao} min</p>
+                    <p><strong>Duração da soneca:</strong> ${duracao} min</p>
                     <p><strong>Status:</strong> ${analiseDuracao.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseDuracao.recomendacao}</p>
                 </div>
@@ -2138,7 +2145,7 @@ function mostrarResultadoAnaliseComAssociacoes(analiseJanela, analiseDuracao, si
                     <p><strong>Idade:</strong> ${idadeBebe} meses</p>
                 </div>
                 <div class="col s12 m4">
-                    <p><strong>Tempo acordado:</strong> ${tempoAcordado} min</p>
+                    <p><strong>Primeiro sinal esperado:</strong> ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min acordado</p>
                 </div>
                 <div class="col s12 m4">
                     <p><strong>Próxima janela:</strong><br>${calcularProximaJanela()}</p>
@@ -2279,21 +2286,21 @@ function finalizarAnaliseSoneca() {
 let sonecaTemporaria = null;
 // Função para analisar a janela de sono
 function analisarJanelaSono(janela, janelaSinalSono,ritualSono) {
-    if (janela <= parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono <= 40 ) {
+    if (janela <= parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono <= REF_D7.sinalAoSonoMax ) {
         return {
             status: 'ideal',
-            mensagem: 'Janela de sono ideal',
+            mensagem: 'Sinal de sono e início da soneca dentro da referência',
             codigo: '1.1',
             recomendacao: 'Sinais de sono e soneca iniciando em bons intervalos! Parabéns!'
         };
-    } else if (janela <= parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono > 40) {
+    } else if (janela <= parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono > REF_D7.sinalAoSonoMax) {
         return {
             status: 'ideal',
             mensagem: 'Começou a fazer dormir cedo demais, mas dormiu em tempo adequado',
             codigo: '1.2',
             recomendacao: 'Começou a fazer dormir cedo demais, mas dormiu em tempo adequado'
         };
-    } else if (janela > parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono > 40) {
+    } else if (janela > parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono > REF_D7.sinalAoSonoMax) {
         return {
             status: 'longa',
             mensagem: 'Percebeu sinais de sono em tempo adequado, mas demorou muito a fazer dormir',
@@ -2358,28 +2365,28 @@ function determinarSituacaoGeral(analiseJanela, analiseDuracao) {
     if (analiseJanela.status === 'ideal' && analiseDuracao.status === 'ideal') {
         return {
             status: 'excelente',
-            mensagem: 'Soneca perfeita!',
+            mensagem: 'Resumo da soneca',
             codigo: `${analiseJanela.codigo}`,
-            classe: 'green'
+            classe: 'blue'
         };
     } else if (analiseJanela.status === 'curta' && analiseDuracao.status === 'curta') {
         return {
             status: 'critica',
-            mensagem: 'Soneca precisa de ajustes',
+            mensagem: 'Resumo da soneca',
             codigo: `${analiseJanela.codigo}`,
-            classe: 'red'
+            classe: 'blue'
         };
     } else if (analiseJanela.status === 'muito_longa' || analiseDuracao.status === 'longa') {
         return {
             status: 'atencao',
-            mensagem: 'Soneca requer atenção',
+            mensagem: 'Resumo da soneca',
             codigo: `${analiseJanela.codigo}`,
-            classe: 'orange'
+            classe: 'blue'
         };
     } else {
         return {
             status: 'boa',
-            mensagem: 'Soneca boa',
+            mensagem: 'Resumo da soneca',
             codigo: `${analiseJanela.codigo}`,
             classe: 'blue'
         };
@@ -2405,7 +2412,7 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
     const [hora, minuto] = ultimoHorarioAcordou.split(':');
     const minutosInicio = parseInt(hora) * 60 + parseInt(minuto);
     const minutosSugestaoSono = minutosInicio + tempoAcordado;
-    const minutosSugestaoSoneca = minutosSugestaoSono + 40;
+    const minutosSugestaoSoneca = minutosSugestaoSono + REF_D7.sinalAoSonoMax;
     
     const horarioSugeridoSono = formatarHora(minutosSugestaoSono);
     const horarioSugeridoSoneca = formatarHora(minutosSugestaoSoneca);
@@ -2504,7 +2511,6 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
     $('#resultado-analise').html(`
         <div class="card-panel ${situacaoGeral.classe} lighten-4">
             <h5>${situacaoGeral.titulo || situacaoGeral.mensagem}</h5>
-            <p><strong>Código:</strong> ${situacaoGeral.codigo}</p>
             
             <div class="divider"></div>
             
@@ -2531,13 +2537,16 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
             <div class="row">
                 <div class="col s12 m6">
                     <h6>📊 Análise da Janela</h6>
-                    <p><strong>Duração sinal→sono:</strong> ${janelaSinalSono} min</p>
+                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono} min <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
+                    <p><strong>Do sinal ao sono:</strong> ${calcularDuracao(sentiuSono, inicio)} min <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
+                    <p><strong>Janela até adormecer:</strong> ${janelaSono} min</p>
+                    <p><strong>Tempo de tentativa:</strong> Não informado</p>
                     <p><strong>Status:</strong> ${analiseJanela.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseJanela.recomendacao}</p>
                 </div>
                 <div class="col s12 m6">
                     <h6>⏱️ Análise da Duração</h6>
-                    <p><strong>Duração total:</strong> ${duracao} min</p>
+                    <p><strong>Duração da soneca:</strong> ${duracao} min</p>
                     <p><strong>Status:</strong> ${analiseDuracao.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseDuracao.recomendacao}</p>
                 </div>
@@ -4617,8 +4626,8 @@ function atualizarRegistroVisual() {
                     ${idadeBebe} meses
                 </div>
                 <div class="detalhe-item">
-                    <strong>⏰ Tempo acordado esperado</strong>
-                    ${tempoAcordado} minutos
+                    <strong>⏰ Primeiro sinal de sono esperado</strong>
+                    ${REF_D7.sinalMin} a ${REF_D7.sinalMax} minutos acordado
                 </div>
                 <div class="detalhe-item">
                     <strong>📅 Data</strong>

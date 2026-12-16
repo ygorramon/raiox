@@ -40,7 +40,14 @@
                 </li>
             </ul>
 
-            <a class='btn btn-warning' href='{{route('clients.reset', $client->id)}}'>Resetar Senha</a>
+            @if (session('senha_temporaria'))
+            <div class="alert alert-warning">
+                Senha temporária: <strong>{{ session('senha_temporaria') }}</strong><br>
+                Repasse à mãe e peça para trocar no primeiro acesso. Ela não será mostrada de novo.
+            </div>
+            @endif
+            <a class='btn btn-warning' href='{{route('clients.reset', $client->id)}}'
+               onclick="return confirm('Gerar uma nova senha temporária para esta mãe? A senha atual deixa de funcionar.')">Resetar Senha</a>
 
             <form action="{{ route('clients.destroy', $client->id) }}" method="POST">
                 @csrf

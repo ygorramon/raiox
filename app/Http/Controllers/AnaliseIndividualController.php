@@ -44,7 +44,7 @@ class AnaliseIndividualController extends Controller
 
     public function show($id)
     {
-        $analise = AnaliseIndividual::with('client')->findOrFail($id);
+        $analise = $this->findOwn($id)->load('client');
 
        
         return view('site.desafio.view-raiox-2', compact('analise'));
@@ -62,7 +62,7 @@ class AnaliseIndividualController extends Controller
     // Método para editar
     public function edit($id)
     {
-        $analise = AnaliseIndividual::findOrFail($id);
+        $analise = $this->findOwn($id);
 
         return view('analises.individuais.edit', compact('analise'));
     }
@@ -71,7 +71,7 @@ class AnaliseIndividualController extends Controller
     public function update(Request $request, $id)
     {
         $data = $request->all();
-        $analise = AnaliseIndividual::findOrFail($id);
+        $analise = $this->findOwn($id);
 
         // Ajusta formato da data (se vier dd/mm/yyyy)
         if (isset($data['data']) && !empty($data['data'])) {
@@ -103,7 +103,7 @@ class AnaliseIndividualController extends Controller
     // Método para deletar
     public function destroy($id)
     {
-        $analise = AnaliseIndividual::findOrFail($id);
+        $analise = $this->findOwn($id);
         $analise->delete();
 
         return redirect()->route('analises.individuais.index')->with('success', 'Análise excluída com sucesso!');
@@ -114,5 +114,11 @@ class AnaliseIndividualController extends Controller
        
 
         return view('site.desafio.create-raiox-2', compact('client'));
+    }
+
+    // Análise do cliente logado (404 se for de outro cliente)
+    private function findOwn($id)
+    {
+        return Auth::guard('clients')->user()->analisesIndividuais()->findOrFail($id);
     }
 }

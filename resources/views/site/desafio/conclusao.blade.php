@@ -24,7 +24,7 @@
                                 <div class="collapsible-body">
 
                                     <label>Sinal de Sono</label>
-                                    <textarea class="materialize-textarea">Caso não perceba os sinais de sono antes, já comece o “Desacelerar” após {{ $media_janelas }} minutos.</textarea>
+                                    <textarea class="materialize-textarea">@if(!$ref)Precisamos confirmar a idade do bebê antes de sugerir um tempo. Enquanto isso, observe os sinais de sono e, ao percebê-los, comece o “Desacelerar”.@elseif($media_janelas)Caso não perceba os sinais de sono antes, já comece o “Desacelerar” após {{ $media_janelas }} minutos.@else Comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado (ou antes, se eles já aparecerem). Ao perceber o sinal, comece o “Desacelerar”.@endif</textarea>
                                     <label>Ritual</label>
                                     <textarea class="materialize-textarea">Lembre que o ideal de um ritual é que ele dure menos de 30 minutos e que seja sem choro.</textarea>
                                     <label>Duração da Soneca</label>
@@ -75,7 +75,7 @@ Se você não consegue evitar essa exposição, passaremos para o próximo passo
                                     <textarea class="materialize-textarea">O ritual do bom dia te ajudará a dar ainda mais previsibilidade para o seu bebê! Não deixe de fazer!</textarea>
 
                                     <label>ROTINA DE SONECAS - JANELA DE SONO</label>
-                                    <textarea class="materialize-textarea">Sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até 30 minutos e permaneça dentro da janela de sono esperada.</textarea>
+                                    <textarea class="materialize-textarea">@if(!$ref)Precisamos confirmar a idade do bebê antes de sugerir um tempo para a janela de sono. Confira a data de nascimento em “Meus Dados”.@elseif($media_janelas)Sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos e permaneça dentro da janela de sono esperada.@else Sugiro que comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado e que, ao perceber o sinal, comece o desacelerar, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos.@endif</textarea>
                                     @if ($qtd_sonecas_inadequadas > 0)
                                         <label>ROTINA DE SONECAS - DURAÇÃO </label>
                                         <textarea class="materialize-textarea">Sonecas curtas: Reavalie os 5 pilares das sonecas e siga as orientações sobre prolonga-las para que durem pelo menos 40 minutos.</textarea>

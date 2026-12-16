@@ -12,6 +12,9 @@
     <div class="row">
         <div class="col s12">
             <div id="input-fields" class="card card-tabs">
+            @if (session('error'))
+            <div class="card-panel orange lighten-4">{{ session('error') }}</div>
+            @endif
             @if ($errors->any())
             <div class="row">
                 <div class="col s12">

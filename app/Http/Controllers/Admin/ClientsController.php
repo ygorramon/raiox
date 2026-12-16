@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Client;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class ClientsController extends Controller
 {
@@ -173,23 +175,36 @@ class ClientsController extends Controller
     }
 
     public function apiUser(Request $request){
-       
-        $client = $this->repository->create([
-            'email' => $request->email,
-            'class' => $request->prod_name,
+        $request->validate(['email' => 'required|email']);
+
+        $client = $this->repository->firstOrNew(['email' => $request->email]);
+
+        // Compra nova ou recompra: acesso até hoje + 365 dias, sem encurtar um acesso
+        // mais longo. Idempotente, pois a plataforma pode reenviar a mesma notificação.
+        $expireAt = now()->addDays(365);
+        if ($client->expireAt && Carbon::parse($client->expireAt)->gt($expireAt)) {
+            $expireAt = Carbon::parse($client->expireAt);
+        }
+
+        // Recompra sem nome de produto mantém a turma já registrada
+        if ($request->filled('prod_name')) {
+            $client->class = $request->prod_name;
+        }
+
+        $client->fill([
             'active' => 1,
-            'expireAt' => now()->addDays(365),
-        ]);
-    
+            'expireAt' => $expireAt->format('Y-m-d'),
+        ])->save();
+
+        return response()->json(['ok' => true]);
     }
 
     public function desativeUser(Request $request){
-        $client = $this->repository->where('email',$request->email);
+        $request->validate(['email' => 'required|email']);
 
-        //dd($client);
-        
-        $client->update(['active'=>0]);
+        $this->repository->where('email', $request->email)->update(['active' => 0]);
 
+        return response()->json(['ok' => true]);
     }
 
     public function resetSenha($id)
@@ -198,11 +213,11 @@ class ClientsController extends Controller
         if (!$client = $this->repository->find($id)) {
             return redirect()->back();
         }
-        $client->update([
-            'password' => Hash::make('123456'),
 
-        ]);
+        // Senha temporária aleatória, mostrada uma única vez para a equipe repassar à mãe
+        $senha = Str::random(4) . '-' . random_int(1000, 9999) . '-' . Str::random(4);
+        $client->update(['password' => Hash::make($senha)]);
 
-        return redirect()->route('clients.index');
+        return redirect()->route('clients.show', $client->id)->with('senha_temporaria', $senha);
     }
 }

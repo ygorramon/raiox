@@ -14,8 +14,25 @@ class Client extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'password','nameBaby','ageBaby','class',
-        'sexBaby','active','expireAt','birthBaby','bonus', 'liberado'
+        'sexBaby','active','expireAt','birthBaby','bonus', 'liberado', 'nome_chamado'
     ];
+
+    // Item 09: nome usado nas telas; sem confirmação de grafia incomum, "seu bebê"
+    public function nomeBebe()
+    {
+        if (!empty($this->nome_chamado)) {
+            return $this->nome_chamado;
+        }
+        $primeiro = \App\Support\NomeBebe::sugerirPrimeiro($this->nameBaby);
+
+        return $primeiro !== '' && \App\Support\NomeBebe::comum($primeiro) ? $primeiro : 'seu bebê';
+    }
+
+    // Ainda falta confirmar como chamar o bebê
+    public function nomeBebePendente()
+    {
+        return empty($this->nome_chamado) && $this->nomeBebe() === 'seu bebê';
+    }
 
     protected $hidden = [
         'password', 'remember_token',

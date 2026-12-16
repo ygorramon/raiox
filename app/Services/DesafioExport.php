@@ -32,9 +32,19 @@ class DesafioExport
 
         $this->secao('BEBÊ');
         $this->campo('Nome', $client->nameBaby);
+        $this->campo('Como a família chama o bebê', $client->nome_chamado ?: 'não confirmado (usar "seu bebê")');
         $this->campo('Sexo', $client->sexBaby);
         $this->campo('Data de nascimento', $this->data($client->birthBaby));
         $this->campo('Idade quando o desafio foi enviado', $this->idade($client->birthBaby, $referencia));
+
+        if ($challenge->tipo == 2) {
+            // Item 10: abre a análise com o pedido da família
+            $this->secao('PRIORIDADES DA FAMÍLIA');
+            $p = $challenge->prioridades ?: [];
+            foreach (Challenge::PERGUNTAS_PRIORIDADE as $chave => $pergunta) {
+                $this->campo($pergunta, $p[$chave] ?? null);
+            }
+        }
 
         $this->secao('INTRODUÇÃO');
         $this->campo('Consegue observar os sinais de sono', $this->simNao($challenge->percebe_sono));
@@ -147,6 +157,18 @@ class DesafioExport
             . ' | mediana do sinal ao sono: ' . $this->min($semana->medianaSinalAoSono));
         $this->add('  Sonecas com primeiro sinal acima da referência: ' . $semana->sinalAcima
             . ' | com sinal ao sono acima da referência: ' . $semana->sinalAoSonoAcima);
+        $this->add('  Sonecas prolongadas (voltou a dormir depois de acordar): ' . $semana->qtdProlongadas);
+        $this->add('  Passagens para o berço/cama tentadas: ' . $semana->passagensTentadas
+            . ' | com resultado conhecido: ' . $semana->passagensComResultado
+            . ' | continuou dormindo: ' . $semana->passagensDeramCerto
+            . ($semana->taxaPassagem !== null ? ' (' . $semana->taxaPassagem . '%)' : ''));
+        $this->add('  Noites incompletas (sem a manhã seguinte ou acompanhadas só em parte): ' . $semana->noitesIncompletas);
+        if ($semana->diasAtipicos) {
+            $this->add('  Dias fora do comum: ' . implode('; ', array_map(function ($d) {
+                return 'Dia ' . $d->day . ' (' . ($d->atipico['motivo'] ?? 'motivo não informado')
+                    . (!empty($d->atipico['detalhe']) ? ': ' . $d->atipico['detalhe'] : '') . ')';
+            }, $semana->diasAtipicos)));
+        }
         if ($semana->inicioDiaMin) {
             $this->add('  Início do dia entre ' . $semana->inicioDiaMin . ' e ' . $semana->inicioDiaMax
                 . ' (variação de ' . $semana->variacaoInicioDia . ' min) | antes das 06h: ' . $semana->diasAntesDas6
@@ -161,6 +183,11 @@ class DesafioExport
             $this->campo('Idade do bebê na data', $dia->faixa ? $dia->faixa->idadeMeses . ' meses' : 'a confirmar');
             $this->campo('Início do dia', $dia->inicioDia);
             $this->campo('Observações da família', $dia->observacoes);
+            if ($dia->atipico !== null) {
+                $this->campo('Dia fora do comum', !empty($dia->atipico['atipico'])
+                    ? 'sim - ' . ($dia->atipico['motivo'] ?? 'motivo não informado') . (!empty($dia->atipico['detalhe']) ? ' (' . $dia->atipico['detalhe'] . ')' : '')
+                    : 'não');
+            }
 
             $this->add('Sonecas:');
             foreach ($dia->sonecas as $sn) {
@@ -173,9 +200,21 @@ class DesafioExport
                 $this->add('    Do sinal ao sono: ' . $this->min($sn->sinalAoSono) . $this->aval($sn->avalSinalAoSono));
                 $this->add('    Tempo de tentativa: ' . $this->min($sn->tempoTentativa));
                 $this->add('    Janela até adormecer: ' . $this->min($sn->janela));
-                $this->add('    Duração: ' . $this->min($sn->duracao) . ($sn->curta ? ' (abaixo de ' . ReferenciaSono::SONECA_CURTA . ' min)' : ''));
-                $this->add('    Como adormeceu (família): ' . $this->lista($sn->comoAdormeceu));
-                $this->add('    Onde continuou dormindo (família): ' . $this->lista($sn->depoisAdormecer));
+                $this->add('    Duração (sono efetivo): ' . $this->min($sn->duracao) . ($sn->curta ? ' (abaixo de ' . ReferenciaSono::SONECA_CURTA . ' min)' : ''));
+                if ($sn->prolongada) {
+                    $this->add('    Soneca prolongada: primeiro sono ' . $this->min($sn->primeiroSono) . ', acordou ' . $sn->primeiroDespertar
+                        . ', ficou ' . $this->min($sn->pausa) . ' acordado, voltou a dormir ' . $this->ou($sn->acordar['retomada'] ?? null)
+                        . ' e acordou de vez ' . $this->ou($sn->fim));
+                }
+                if ($sn->desfecho !== null) {
+                    $this->adormecer($sn->tentativas, $sn->desfecho, $sn->sucao, '    ');
+                    $this->local($sn, '    ');
+                    $this->acordar($sn->acordar, '    ');
+                    $this->extras($sn->extras, '    ');
+                } else {
+                    $this->add('    Como adormeceu (família): ' . $this->lista($sn->comoAdormeceu));
+                    $this->add('    Onde continuou dormindo (família): ' . $this->lista($sn->depoisAdormecer));
+                }
             }
             if (!$dia->sonecas) {
                 $this->add('  Nenhuma soneca registrada.');
@@ -198,15 +237,91 @@ class DesafioExport
                     . ' | duração do ritual ' . $this->min($n->duracaoRitual)
                     . ' | acordado desde a última soneca ' . $this->min($n->janela)
                     . ' | local: ' . $this->ou($n->local ? str_replace('-', ' ', $n->local) : null));
+                if ($n->associacoes && isset($n->associacoes['desfecho'])) {
+                    $a = $n->associacoes;
+                    $this->adormecer($a['tentativas'] ?? [], $a['desfecho'], $a['sucao'] ?? null, '  ');
+                    $this->local((object) $a, '  ');
+                }
+                $this->add('  Fim da noite (manhã seguinte): ' . $this->ou($n->fim)
+                    . ' | duração da noite: ' . $this->min($n->duracao)
+                    . ' | sono efetivo (sem os despertares): ' . $this->min($n->sonoEfetivo));
+                $cobertura = ['completa' => 'acompanhada a noite toda', 'parcial' => 'acompanhada só em parte', 'desconhecida' => 'não sabe'];
+                $this->add('  Cobertura da noite: ' . ($cobertura[$dia->coberturaNoite] ?? 'não informada')
+                    . ($n->incompleta ? ' | NOITE INCOMPLETA' : ''));
             }
 
             $this->add('Despertares noturnos:');
             foreach ($dia->despertares as $d) {
                 $this->add('  Despertar ' . $d->numero . ': acordou ' . $this->ou($d->acordou) . ' | voltou a dormir ' . $this->ou($d->dormiu)
-                    . ' | ' . $this->min($d->duracao) . ' | como voltou a dormir: ' . $this->lista($d->formasVolta));
+                    . ' | ' . $this->min($d->duracao) . ' | como voltou a dormir: ' . $this->lista($d->desfecho ?? $d->formasVolta));
+                if ($d->tentativas) {
+                    $this->add('    O que tentaram, em ordem: ' . implode(' → ', $d->tentativas));
+                }
             }
             if (!$dia->despertares) {
-                $this->add('  Nenhum despertar registrado.');
+                $sem = [
+                    'nenhum_observado' => 'Nenhum despertar observado (a família confirmou).',
+                    'nao_registrados' => 'Houve despertares, mas a família não registrou.',
+                    'nao_sei' => 'A família não sabe se houve despertares.',
+                ];
+                $this->add('  ' . ($sem[$dia->despertaresInfo] ?? 'Nenhum despertar registrado (sem resposta).'));
+            }
+        }
+    }
+
+    private function adormecer($tentativas, $desfecho, $sucao, $ind)
+    {
+        $this->add($ind . 'O que tentaram, em ordem: ' . ($tentativas ? implode(' → ', $tentativas) : 'nada informado'));
+        $this->add($ind . 'O que acontecia quando dormiu: ' . $this->lista($desfecho));
+        if ($sucao) {
+            $this->add($ind . 'Ficou sugando o peito sem mamar: ' . $sucao);
+        }
+    }
+
+    private function local($x, $ind)
+    {
+        $tentou = [
+            'sim' => 'tentou passar para o berço/cama',
+            'nao_escolha' => 'não tentou passar (escolha da família)',
+            'nao_acorda' => 'não tentou passar (costuma acordar)',
+        ];
+        $nova = ['ficou' => 'tentou de novo e ficou', 'nao_ficou' => 'tentou de novo e não ficou', 'nao' => 'não tentou de novo'];
+        $linha = 'Quarto: ' . $this->ou($x->quarto ?? null) . ' | adormeceu em: ' . $this->ou($x->adormeceuEm ?? null)
+            . ' | continuou em: ' . $this->ou($x->continuouEm ?? null);
+        $t = $x->transferencia ?? null;
+        if (is_array($t)) {
+            $linha .= ' | ' . ($tentou[$t['tentou'] ?? ''] ?? 'passagem não informada');
+            if (!empty($t['resultado'])) {
+                $linha .= ': ' . mb_strtolower($t['resultado'], 'UTF-8');
+                if ($t['resultado'] === 'Acordou depois') {
+                    $linha .= ' (' . (!empty($t['tempoDesconhecido']) ? 'tempo desconhecido' : $this->min($t['tempoMin'] ?? null)) . ')';
+                }
+            }
+            if (!empty($t['novaTentativa'])) {
+                $linha .= '; ' . ($nova[$t['novaTentativa']] ?? $t['novaTentativa']);
+            }
+        }
+        $this->add($ind . $linha);
+    }
+
+    private function acordar($a, $ind)
+    {
+        if (!$a) {
+            return;
+        }
+        $como = ['natural' => 'acordou sozinho', 'externo' => 'algo acordou', 'acordamos' => 'a família acordou', 'nao_sei' => 'não sabe'];
+        $acao = ['levantou' => 'levantou', 'tentou_sem_sucesso' => 'tentaram fazer voltar a dormir, sem sucesso', 'voltou' => 'voltou a dormir'];
+        $this->add($ind . 'Como acordou: ' . ($como[$a['comoAcordou'] ?? ''] ?? 'não informado')
+            . ' | ainda parecia cansado: ' . $this->ou($a['pareciaCansado'] ?? null)
+            . ' | depois: ' . ($acao[$a['acao'] ?? ''] ?? 'não informado'));
+    }
+
+    private function extras($extras, $ind)
+    {
+        foreach ((array) $extras as $ajuda => $e) {
+            $partes = array_filter([$e['incomoda'] ?? null, $e['repete'] ?? null, $e['mudar'] ?? null]);
+            if ($partes) {
+                $this->add($ind . 'Sobre "' . $ajuda . '": ' . mb_strtolower(implode('; ', $partes), 'UTF-8'));
             }
         }
     }

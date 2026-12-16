@@ -15,14 +15,47 @@ class Challenge extends Model
         'passo3_rotina_sonecas','passo3_rotina_sonecas',
         'passo3_ambiente_sonecas','passo3_ambiente_noturno',
         'passo3_sono_noturno','passo4_associacoes_sonecas',
-        'passo4_associacoes_noturno','conclusao','tipo'
+        'passo4_associacoes_noturno','conclusao','tipo',
+        'prioridades','manha_final','manha_final_desconhecida'
     ];
 
     protected $casts = [
         'analises' => 'array',
         'resposta_liberada_em' => 'datetime',
         'rascunho_em' => 'datetime',
+        'prioridades' => 'array',
+        'manha_final_desconhecida' => 'boolean',
     ];
+
+    // Perguntas do item 10 (prioridade da família), na ordem em que aparecem
+    const PERGUNTAS_PRIORIDADE = [
+        'prioridade' => 'Se uma coisa melhorasse nesta semana, qual faria mais diferença?',
+        'manter' => 'O que funciona e vocês querem manter?',
+        'periodo' => 'Em qual momento a dificuldade pesa mais?',
+        'ajuda_incomoda' => 'Alguma ajuda para dormir incomoda vocês hoje?',
+        'quem_cuida' => 'Quem cuida do bebê durante o dia e à noite?',
+        'esforco' => 'Quanto esforço vocês conseguem fazer nesta fase?',
+        'condicoes' => 'Há algo na rotina que não pode mudar?',
+        'ja_tentaram' => 'O que vocês já tentaram?',
+    ];
+
+    public function prioridadesRespondidas()
+    {
+        $p = $this->prioridades ?: [];
+
+        return !empty($p['prioridade']) && !empty($p['manter']);
+    }
+
+    // Desafios do formato novo pedem as prioridades antes do envio
+    public function pedePrioridades()
+    {
+        return $this->tipo == 2;
+    }
+
+    public function manhaFinalInformada()
+    {
+        return !empty($this->manha_final) || $this->manha_final_desconhecida;
+    }
 
     public function temResposta()
     {
@@ -95,6 +128,10 @@ class Challenge extends Model
         $dias = $this->diasRegistrados();
         if ($dias < 7) {
             return $e('dias', "Dias registrados: {$dias} de 7", 'Registre o próximo dia da rotina.');
+        }
+
+        if ($this->pedePrioridades() && !$this->prioridadesRespondidas()) {
+            return $e('prioridades', 'Falta contar o que é prioridade', 'Conte o que mais faria diferença nesta semana.');
         }
 
         $form = $this->formulario()->first();

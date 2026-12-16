@@ -10,6 +10,18 @@
                     @if ($etapa->codigo === 'pronto')
                         <p>A prévia automática já está disponível. Quando quiser, envie o desafio para a análise pessoal no fim da tabela abaixo.</p>
                     @endif
+                    @if ($challenge->pedePrioridades())
+                        <div class="card-panel {{ $challenge->prioridadesRespondidas() ? 'grey lighten-4' : 'amber lighten-4' }}" style="margin-top: 15px;">
+                            @if ($challenge->prioridadesRespondidas())
+                                <b>Prioridade de vocês:</b> {{ $challenge->prioridades['prioridade'] }}<br>
+                                <b>Querem manter:</b> {{ $challenge->prioridades['manter'] }}<br>
+                                <a href="{{ route('desafio.prioridades', $challenge->id) }}">Editar respostas</a>
+                            @else
+                                <b>Conte o que é prioridade para vocês.</b> Leva poucos minutos e abre a análise do Dr. Odilo.<br>
+                                <a class="btn-small amber darken-3" style="margin-top: 8px;" href="{{ route('desafio.prioridades', $challenge->id) }}">Responder agora</a>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -22,6 +34,12 @@
                     <h4 class="card-title">Sua Análise</h4>
 
                     @if ($challenge->respostaLiberada())
+                        @if ($challenge->prioridadesRespondidas())
+                            <div class="card-panel grey lighten-4">
+                                <b>O que vocês pediram:</b> {{ $challenge->prioridades['prioridade'] }}<br>
+                                <b>O que querem manter:</b> {{ $challenge->prioridades['manter'] }}
+                            </div>
+                        @endif
                         @if ($challenge->resposta_texto)
                             <div style="white-space: pre-line; line-height: 1.6;">{{ $challenge->resposta_texto }}</div>
                         @endif

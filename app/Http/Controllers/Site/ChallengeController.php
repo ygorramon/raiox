@@ -754,7 +754,7 @@ Vamos conferir os próximos pontos.
         return redirect()->route('desafio.show', $challenge->id)->with('sucesso', 'desafio Enviado!');
     }
 
-    public function desafioFinalizar($id)
+    public function desafioFinalizar(Request $request, $id)
     {
        
         if (!$challenge = $this->repository->find($id)
@@ -774,11 +774,63 @@ Vamos conferir os próximos pontos.
                 ->with('erro', 'Ainda falta: ' . mb_strtolower($challenge->etapa()->acao, 'UTF-8'));
         }
 
-        $challenge->update([
-            'status' => 'FINALIZADO', 'sended_at' => now(),
-        ]);
+        // Item 16: a última noite só fecha com a manhã seguinte ao Dia 7
+        if ($challenge->tipo == 2) {
+            $manha = trim((string) $request->input('manha_final'));
+            $naoSei = (bool) $request->input('manha_final_desconhecida');
+            if (!$naoSei && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $manha)) {
+                return redirect()->route('desafio.show', $challenge->id)
+                    ->with('erro', 'Informe que horas o bebê acordou na manhã depois do Dia 7 (ou marque “Não sei”).');
+            }
+            $challenge->manha_final = $naoSei ? null : $manha;
+            $challenge->manha_final_desconhecida = $naoSei;
+        }
+
+        $challenge->status = 'FINALIZADO';
+        $challenge->sended_at = now();
+        $challenge->save();
 
         return redirect()->route('desafio.show', $challenge->id)->with('sucesso', 'Desafio enviado para análise!');
+    }
+
+    // Item 10: o que é prioridade para a família e o que deve continuar
+    public function prioridades($id)
+    {
+        $challenge = Auth::guard('clients')->user()->challenges()->findOrFail($id);
+        if ($challenge->sended_at) {
+            return redirect()->route('desafio.show', $challenge->id);
+        }
+
+        return view('site.desafio.prioridades', [
+            'challenge' => $challenge,
+            'respostas' => $challenge->prioridades ?: [],
+            'perguntas' => Challenge::PERGUNTAS_PRIORIDADE,
+        ]);
+    }
+
+    public function prioridadesSalvar(Request $request, $id)
+    {
+        $challenge = Auth::guard('clients')->user()->challenges()->findOrFail($id);
+        if ($challenge->sended_at) {
+            return redirect()->route('desafio.show', $challenge->id);
+        }
+
+        $campos = array_keys(Challenge::PERGUNTAS_PRIORIDADE);
+        $regras = array_fill_keys($campos, 'nullable|string|max:500');
+        $regras['prioridade'] = 'required|string|max:500';
+        $regras['manter'] = 'required|string|max:500';
+        $dados = $request->validate($regras, [
+            'prioridade.required' => 'Conte o que faria mais diferença nesta semana.',
+            'manter.required' => 'Conte o que funciona e vocês querem manter (pode ser “Nada por enquanto”).',
+            'max' => 'Use no máximo 500 caracteres por resposta.',
+        ]);
+
+        $challenge->prioridades = array_map(function ($v) {
+            return $v === null ? null : trim($v);
+        }, array_merge(array_fill_keys($campos, null), $dados));
+        $challenge->save();
+
+        return redirect()->route('desafio.show', $challenge->id)->with('sucesso', 'Prioridades salvas!');
     }
 
     public $message = [
@@ -2091,11 +2143,27 @@ Vamos conferir os próximos pontos.
         $client = Auth::guard('clients')->user();
         $this->validatorClient($request->all())->validate();
 
+        // Item 09: como chamar o bebê. Grafia incomum é confirmada uma vez, nunca trocada sozinha.
+        $chamado = trim(preg_replace('/\s+/', ' ', (string) $request->input('nome_chamado')));
+        if ($chamado === '') {
+            $chamado = \App\Support\NomeBebe::sugerirPrimeiro($request->nameBaby);
+        }
+        $chamado = mb_substr($chamado, 0, 80);
+        $jaConfirmado = $client->nome_chamado === $chamado;
+        if (!$jaConfirmado && !$request->input('confirmar_nome')) {
+            $verificacao = \App\Support\NomeBebe::verificar($chamado);
+            if ($verificacao) {
+                return redirect()->route('client.profile.edit')->withInput()
+                    ->with('confirmar_nome', array_merge($verificacao, ['nome' => $chamado]));
+            }
+        }
+
         $client->update([
             'name' => $request->name,
             'nameBaby' => $request->nameBaby,
             'birthBaby' => \Carbon\Carbon::createFromFormat('d/m/Y', $request->birthBaby)->format('Y-m-d'),
             'sexBaby' => $request->sexBaby,
+            'nome_chamado' => $chamado,
         ]);
 
         $challenge = $client->challenges->last();

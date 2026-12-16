@@ -308,10 +308,39 @@
                                         Tempo de tentativa: {{ $fmtMin($c->tempoTentativa ?? null) }}<br>
                                         Janela até adormecer: {{ $fmtMin($c->janela ?? null) }}<br>
                                         Duração da soneca: {{ $fmtMin($c->duracao ?? null) }}@if($c && $c->curta) <small>(abaixo de 40 min)</small>@endif
+                                        @if($c && $c->prolongada)
+                                            <br><small>Acordou {{ $c->primeiroDespertar }}, ficou {{ $c->pausa }} min acordado e voltou a dormir; o tempo acordado não conta como sono.</small>
+                                        @endif
                                         @if(!$diaCalc->faixa)<br><small>Precisamos confirmar a idade do bebê para comparar com a referência.</small>@endif
                                     </div>
 
-                                    @if(isset($soneca['associacoes']))
+                                    @if($c && $c->desfecho !== null)
+                                        @php
+                                            $tTentou = ['sim' => 'Tentou passar para o berço ou cama', 'nao_escolha' => 'Preferiram não passar', 'nao_acorda' => 'Não passou, porque costuma acordar'];
+                                            $tNova = ['ficou' => 'tentou de novo e ficou', 'nao_ficou' => 'tentou de novo e não ficou', 'nao' => 'não tentou de novo'];
+                                            $tr = $c->transferencia;
+                                        @endphp
+                                        <div>
+                                            <strong>🛌 Como adormeceu:</strong><br>
+                                            @if($c->tentativas)
+                                                <small>Tentaram: {{ implode(' → ', $c->tentativas) }}</small><br>
+                                            @endif
+                                            <small>Quando dormiu:</small>
+                                            <div class="associacoes-list">
+                                                @foreach($c->desfecho as $associacao)
+                                                    <span class="tag">{{ $associacao }}</span>
+                                                @endforeach
+                                            </div>
+                                            <div style="margin-top: 8px;">
+                                                <small>
+                                                    {{ $c->quarto ?: 'Quarto não informado' }} · adormeceu: {{ $c->adormeceuEm }} · continuou: {{ $c->continuouEm }}
+                                                    @if(is_array($tr))
+                                                        <br>{{ $tTentou[$tr['tentou']] ?? '' }}@if(!empty($tr['resultado'])): {{ mb_strtolower($tr['resultado'], 'UTF-8') }}@endif @if(!empty($tr['novaTentativa'])) ({{ $tNova[$tr['novaTentativa']] ?? '' }})@endif
+                                                    @endif
+                                                </small>
+                                            </div>
+                                        </div>
+                                    @elseif(isset($soneca['associacoes']))
                                         <div>
                                             <strong>🛌 Associações:</strong><br>
                                             <div class="associacoes-list">
@@ -403,6 +432,9 @@
                                     </div>
 
                                     <div>
+                                        @if(!empty($despertar['tentativas']))
+                                            <small>Tentaram: {{ implode(' → ', $despertar['tentativas']) }}</small><br>
+                                        @endif
                                         <strong>🛌 Formas de Voltar a Dormir:</strong><br>
                                         <div class="associacoes-list">
                                             @foreach($despertar['formasVolta'] as $forma)

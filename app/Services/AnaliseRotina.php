@@ -55,6 +55,19 @@ class AnaliseRotina
             $sinalAoSono = ReferenciaSono::minutos($sinal, $inicio);
             $duracao = ReferenciaSono::minutos($inicio, $fim);
 
+            // Item 15: com retomada, conta só o sono (a pausa acordado fica de fora)
+            $acordar = isset($s['acordar']) && is_array($s['acordar']) ? $s['acordar'] : null;
+            $primeiro = self::hora($s['primeiroDespertar'] ?? null);
+            $retomada = $acordar ? self::hora($acordar['retomada'] ?? null) : null;
+            $prolongada = $acordar && !empty($acordar['prolongada']) && $primeiro && $retomada;
+            $primeiroSono = $prolongada ? ReferenciaSono::minutos($inicio, $primeiro) : $duracao;
+            $pausa = $prolongada ? ReferenciaSono::minutos($primeiro, $retomada) : null;
+            if ($prolongada) {
+                $segundo = ReferenciaSono::minutos($retomada, $fim);
+                $duracao = $primeiroSono !== null && $segundo !== null ? $primeiroSono + $segundo : null;
+            }
+            $assoc = isset($s['associacoes']) && is_array($s['associacoes']) ? $s['associacoes'] : [];
+
             $lista[] = (object) [
                 'numero' => $i + 1,
                 'acordou' => $acordou,
@@ -72,8 +85,22 @@ class AnaliseRotina
                 'avalSinalAoSono' => $faixa ? ReferenciaSono::comparar($sinalAoSono, null, $faixa->sinalAoSonoMax) : null,
                 'curta' => $duracao !== null && $duracao < ReferenciaSono::SONECA_CURTA,
                 'codigoInterno' => self::codigo($faixa, $ateSinal, $sinalAoSono),
-                'comoAdormeceu' => $s['associacoes']['comoAdormeceu'] ?? [],
-                'depoisAdormecer' => $s['associacoes']['depoisAdormecer'] ?? [],
+                'comoAdormeceu' => $assoc['comoAdormeceu'] ?? [],
+                'depoisAdormecer' => $assoc['depoisAdormecer'] ?? [],
+                // Perguntas novas (itens 13 a 17); ausentes nos registros antigos
+                'tentativas' => $assoc['tentativas'] ?? null,
+                'desfecho' => $assoc['desfecho'] ?? null,
+                'sucao' => $assoc['sucao'] ?? null,
+                'quarto' => $assoc['quarto'] ?? null,
+                'adormeceuEm' => $assoc['adormeceuEm'] ?? null,
+                'continuouEm' => $assoc['continuouEm'] ?? null,
+                'transferencia' => $assoc['transferencia'] ?? null,
+                'acordar' => $acordar,
+                'primeiroDespertar' => $prolongada ? $primeiro : null,
+                'primeiroSono' => $primeiroSono,
+                'pausa' => $pausa,
+                'prolongada' => (bool) $prolongada,
+                'extras' => isset($s['extras']) && is_array($s['extras']) ? $s['extras'] : [],
             ];
 
             // A próxima janela parte do último despertar real
@@ -91,6 +118,12 @@ class AnaliseRotina
                 'janela' => ReferenciaSono::minutos($acordou, $sono),
                 'duracaoRitual' => ReferenciaSono::minutos($inicioRitual, $sono),
                 'local' => $ritual['localSono'] ?? null,
+                'associacoes' => isset($ritual['associacoes']) && is_array($ritual['associacoes']) ? $ritual['associacoes'] : null,
+                // Preenchidos em semana(), com a manhã seguinte
+                'fim' => null,
+                'duracao' => null,
+                'sonoEfetivo' => null,
+                'incompleta' => true,
             ];
         }
 
@@ -104,6 +137,8 @@ class AnaliseRotina
                 'dormiu' => $b,
                 'duracao' => ReferenciaSono::minutos($a, $b),
                 'formasVolta' => $d['formasVolta'] ?? [],
+                'tentativas' => $d['tentativas'] ?? null,
+                'desfecho' => $d['desfecho'] ?? null,
             ];
         }
 
@@ -112,6 +147,9 @@ class AnaliseRotina
         }, $lista), function ($v) {
             return $v !== null;
         });
+
+        $resumo = self::decodificar($rotina->resumo) ?: [];
+        $resumo = is_array($resumo) ? $resumo : [];
 
         return (object) [
             'day' => $rotina->day,
@@ -123,6 +161,12 @@ class AnaliseRotina
             'noite' => $noite,
             'despertares' => $listaDespertares,
             'observacoes' => $rotina->observacoes,
+            // Item 16: "completa", "parcial", "desconhecida" ou null (registro antigo)
+            'coberturaNoite' => $resumo['noite']['cobertura'] ?? null,
+            // "registrados", "nenhum_observado", "nao_registrados", "nao_sei" ou null (sem resposta)
+            'despertaresInfo' => $resumo['noite']['despertares'] ?? ($listaDespertares ? 'registrados' : null),
+            // Item 17: dia fora do comum
+            'atipico' => isset($resumo['atipico']) && is_array($resumo['atipico']) ? $resumo['atipico'] : null,
         ];
     }
 
@@ -134,10 +178,57 @@ class AnaliseRotina
             $dias[] = self::dia($rotina, $nascimento);
         }
 
+        // Item 16: a noite de cada dia fecha com o início do dia seguinte;
+        // a do último dia, com a manhã informada no envio
+        foreach ($dias as $i => $d) {
+            if (!$d->noite) {
+                continue;
+            }
+            $proximo = $dias[$i + 1] ?? null;
+            $fim = null;
+            if ($proximo && $proximo->day == $d->day + 1) {
+                $fim = $proximo->inicioDia;
+            } elseif (!$proximo && $d->day == 7) {
+                $fim = self::hora($challenge->manha_final);
+            }
+            $d->noite->fim = $fim;
+            $d->noite->duracao = ReferenciaSono::minutos($d->noite->sono, $fim);
+            if ($d->noite->duracao !== null) {
+                $acordado = array_sum(array_filter(array_map(function ($x) {
+                    return $x->duracao;
+                }, $d->despertares)));
+                $d->noite->sonoEfetivo = max(0, $d->noite->duracao - $acordado);
+            }
+            $d->noite->incompleta = $d->noite->duracao === null
+                || in_array($d->coberturaNoite, ['parcial', 'desconhecida'], true);
+        }
+
         $sonecas = [];
         foreach ($dias as $d) {
             $sonecas = array_merge($sonecas, $d->sonecas);
         }
+
+        // Item 14: só conta tentativa de passagem com resultado conhecido
+        $passagens = [];
+        foreach ($dias as $d) {
+            $locais = array_map(function ($s) {
+                return $s->transferencia;
+            }, $d->sonecas);
+            if ($d->noite && $d->noite->associacoes) {
+                $locais[] = $d->noite->associacoes['transferencia'] ?? null;
+            }
+            foreach ($locais as $t) {
+                if (is_array($t) && ($t['tentou'] ?? null) === 'sim') {
+                    $passagens[] = $t['resultado'] ?? null;
+                }
+            }
+        }
+        $conhecidas = array_values(array_filter($passagens, function ($r) {
+            return $r && $r !== 'Não sei';
+        }));
+        $deuCerto = count(array_filter($conhecidas, function ($r) {
+            return $r === 'Continuou dormindo';
+        }));
 
         $ateSinal = self::valores($sonecas, 'ateSinal');
         $sinalAoSono = self::valores($sonecas, 'sinalAoSono');
@@ -154,6 +245,19 @@ class AnaliseRotina
             'faixa' => $faixa,
             'dias' => $dias,
             'qtdSonecas' => count($sonecas),
+            'qtdProlongadas' => count(array_filter($sonecas, function ($s) {
+                return $s->prolongada;
+            })),
+            'passagensTentadas' => count($passagens),
+            'passagensComResultado' => count($conhecidas),
+            'passagensDeramCerto' => $deuCerto,
+            'taxaPassagem' => $conhecidas ? (int) round(100 * $deuCerto / count($conhecidas)) : null,
+            'noitesIncompletas' => count(array_filter($dias, function ($d) {
+                return $d->noite && $d->noite->incompleta;
+            })),
+            'diasAtipicos' => array_values(array_filter($dias, function ($d) {
+                return !empty($d->atipico['atipico']);
+            })),
             'qtdCurtas' => count(array_filter($sonecas, function ($s) {
                 return $s->curta;
             })),

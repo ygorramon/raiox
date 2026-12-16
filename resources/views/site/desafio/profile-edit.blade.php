@@ -52,6 +52,32 @@
                 <label for="nameBaby" class="center-align">Nome do Bebê</label>
               </div>
             </div>
+            @php
+                $confirmar = session('confirmar_nome');
+                $chamadoAtual = old('nome_chamado', $client->nome_chamado ?: \App\Support\NomeBebe::sugerirPrimeiro($client->nameBaby));
+            @endphp
+            <div class="row margin">
+              <div class="input-field col s12">
+                <i class="material-icons prefix pt-2">child_care</i>
+                <input id="nome_chamado" type="text" name="nome_chamado" maxlength="80" value="{{ $chamadoAtual }}">
+                <label for="nome_chamado" class="active">Como chamamos o bebê nas mensagens?</label>
+                <small class="grey-text">Sugerimos o primeiro nome. Pode usar nome composto, apelido ou acentos.</small>
+              </div>
+            </div>
+            @if ($confirmar)
+            <div class="card-panel blue lighten-5" id="confirmar-nome">
+              <input type="hidden" name="confirmar_nome" value="" id="confirmar_nome">
+              @if ($confirmar['tipo'] === 'sugestao')
+                <p>Você quis dizer <b>{{ $confirmar['sugestao'] }}</b>?</p>
+                <button type="submit" class="btn-small blue" onclick="document.getElementById('nome_chamado').value = @json($confirmar['sugestao']); document.getElementById('confirmar_nome').value = '1';">Sim, é {{ $confirmar['sugestao'] }}</button>
+                <button type="submit" class="btn-small grey" onclick="document.getElementById('confirmar_nome').value = '1';">Manter “{{ $confirmar['nome'] }}”</button>
+              @else
+                <p>Só para confirmar: o nome é escrito assim, <b>{{ $confirmar['nome'] }}</b>?</p>
+                <button type="submit" class="btn-small blue" onclick="document.getElementById('confirmar_nome').value = '1';">Manter assim</button>
+                <button type="button" class="btn-small grey" onclick="var c = document.getElementById('nome_chamado'); c.focus(); c.select();">Corrigir</button>
+              @endif
+            </div>
+            @endif
             <div class="row margin">
               <div class="input-field col s6">
                 <i class="material-icons prefix pt-2">person_outline</i>

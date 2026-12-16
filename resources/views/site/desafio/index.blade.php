@@ -10,6 +10,13 @@
         <div class="col s12">
             <div class="container">
                 <div class="section">
+                    @php $clienteAtual = Auth::guard('clients')->user(); @endphp
+                    @if ($clienteAtual && $clienteAtual->nomeBebePendente())
+                        <div class="card-panel blue lighten-5">
+                            Como devemos chamar o seu bebê nas mensagens?
+                            <a href="{{ route('client.profile.edit') }}#nome_chamado">Confirmar o nome</a>
+                        </div>
+                    @endif
                     <div id="card-widgets">
                         <div class="row">
                             <div class="col s12">

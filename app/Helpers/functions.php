@@ -95,10 +95,14 @@ function formatDateAndTimeHours($value, $format = 'd/m/Y H:i')
   function stringReplace($text, $client)
   {
     $nome_mae_primeiro = explode(" ", $client->name);
-    $nome_baby_primeiro = explode(" ", $client->nameBaby);
+    $nome_bebe = method_exists($client, 'nomeBebe') ? $client->nomeBebe() : explode(" ", $client->nameBaby)[0];
+    // "seu bebê" no início de frase vira "Seu bebê"
+    if ($nome_bebe === 'seu bebê') {
+      $text = preg_replace('/(^|[.!?]\s+|\n\s*)nome_bebe_primeiro/u', '$1Seu bebê', $text);
+    }
     $array_from_to = array(
       'nome_mae_primeiro' => $nome_mae_primeiro[0],
-      'nome_bebe_primeiro' => $nome_baby_primeiro[0]
+      'nome_bebe_primeiro' => $nome_bebe
     );
     $text = str_replace(array_keys($array_from_to), $array_from_to, $text);
     return $text;

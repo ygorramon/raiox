@@ -794,6 +794,7 @@
         <div class="modal-content">
             <h4>Início do Dia</h4>
             <p>Que horas seu bebê iniciou o dia hoje?</p>
+            <p class="grey-text">É o horário em que acordou de vez pela manhã.@if ($day > 1) Ele também fecha a noite do Dia {{ $day - 1 }}.@endif Se acordou de madrugada e voltou a dormir, isso é um despertar da noite anterior.</p>
             
             <div class="time-input-container">
                 <label for="inicio-dia">Horário que iniciou o dia</label>
@@ -875,147 +876,12 @@
             </div>
         </div>
 
-        <!-- ASSOCIAÇÕES DE SONO - ADICIONADO AQUI -->
         <div class="divider" style="margin: 20px 0;"></div>
-
-        <h5>🌙 Associações de Sono</h5>
-
-        <!-- Como adormeceu -->
-        <div class="card-panel blue lighten-5">
-            <h6>Como o seu bebê adormeceu? (marque todas que aplicar)</h6>
-            <div class="opcoes-adormecer">
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-mamando" />
-                        <span>Dormiu mamando</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-ninando" />
-                        <span>Dormiu ninando</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-carrinho" />
-                        <span>Dormiu no carrinho</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-rede" />
-                        <span>Balançando na rede</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-chupeta" />
-                        <span>Dormiu com chupeta</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="adormeceu-outro" />
-                        <span>Outro</span>
-                    </label>
-                    <input type="text" id="adormeceu-outro-detalhe" class="outra-detalhe hidden" placeholder="Qual?">
-                </p>
-            </div>
-        </div>
-
-        <!-- Depois de adormecer -->
-        <div class="card-panel green lighten-5" style="margin-top: 15px;">
-            <h6>E depois de adormecer? (marque todas que aplicar)</h6>
-            <div class="opcoes-depois-adormecer">
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="sucao-nao-nutritiva" />
-                        <span>Ficou fazendo sucção não nutritiva durante boa parte da soneca</span>
-                    </label>
-                </p>
-                <div class="sub-opcoes" id="sub-sucao" style="margin-left: 20px; display: none;">
-                    <p>
-                        <label>
-                            <input type="radio" name="sucao-opcao" id="sucao-tentou-tirar" />
-                            <span>Você tentou tirar do peito? Sim, mas não consegui.</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="radio" name="sucao-opcao" id="sucao-nao-tentou" />
-                            <span>Não tentei mais, pois sempre acorda</span>
-                        </label>
-                    </p>
-                </div>
-
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="colo-soneca" />
-                        <span>Ficou no colo durante boa parte da soneca</span>
-                    </label>
-                </p>
-                <div class="sub-opcoes" id="sub-colo" style="margin-left: 20px; display: none;">
-                    <p>
-                        <label>
-                            <input type="radio" name="colo-opcao" id="colo-tentou-tirar" />
-                            <span>Você tentou tirar do colo? Sim, mas não consegui.</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="radio" name="colo-opcao" id="colo-nao-tentou" />
-                            <span>Não tentei mais, pois sempre acorda</span>
-                        </label>
-                    </p>
-                </div>
-
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="berco-soneca" />
-                        <span>Ficou no berço ou cama durante boa parte da soneca</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="carrinho-soneca" />
-                        <span>Ficou no carrinho durante boa parte da soneca</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="rede-soneca" />
-                        <span>Ficou na rede durante boa parte da soneca</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="checkbox" class="filled-in" id="outro-soneca" />
-                        <span>Outro?</span>
-                    </label>
-                    <input type="text" id="outro-soneca-detalhe" class="outra-detalhe hidden" placeholder="Qual?">
-                </p>
-            </div>
-        </div>
-
-        <!-- Incomoda -->
-        <div class="card-panel amber lighten-5" style="margin-top: 15px; display: none;" id="card-incomoda">
-            <h6>Essa associação te incomoda?</h6>
-            <div class="opcoes-incomoda">
-                <p>
-                    <label>
-                        <input type="radio" name="incomoda-opcao" id="incomoda-sim" />
-                        <span>Sim</span>
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input type="radio" name="incomoda-opcao" id="incomoda-nao" />
-                        <span>Não</span>
-                    </label>
-                </p>
-            </div>
-        </div>
+        <h5>🌙 Como adormeceu</h5>
+        <div id="d7-soneca-adormecer"></div>
+        <div id="d7-soneca-local"></div>
+        <h5 style="margin-top: 20px;">☀️ Como acordou</h5>
+        <div id="d7-soneca-acordar"></div>
     </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
@@ -1029,6 +895,7 @@
     <div class="modal-content">
         <h4>Análise da <span id="titulo-analise-soneca">Primeira</span> Soneca</h4>
         <div id="resultado-analise"></div>
+        <div id="d7-soneca-extras"></div>
         
         <div class="btn-continuar-rotina">
             <a class="waves-effect waves-light btn-large teal" onclick="finalizarAnaliseSoneca()">
@@ -1056,16 +923,10 @@
             <input type="time" id="sono-noturno" class="time-input">
         </div>
 
-        <div class="input-field">
-            <select id="local-sono" class="browser-default">
-                <option value="" disabled selected>Onde dormiu?</option>
-                <option value="berço">Berço próprio</option>
-                <option value="quarto-pais">Quarto dos pais</option>
-                <option value="cama-compartilhada">Cama compartilhada</option>
-                <option value="outro">Outro local</option>
-            </select>
-            
-        </div>
+        <h5 style="margin-top: 20px;">🌙 Como adormeceu à noite</h5>
+        <div id="d7-noite-adormecer"></div>
+        <div id="d7-noite-local"></div>
+    </div>
     </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
@@ -1112,63 +973,7 @@
             </div>
         </div>
 
-        <div class="row">
-            <div class="col s12">
-                <label><strong>Como voltou a dormir?</strong> (marque todas que aplicar)</label>
-                <div class="opcoes-volta-sono" style="margin-top: 15px;">
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="sozinho-despertar" />
-                            <span>Sozinho (sem ninar, mamar, chupeta etc)</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="mamando-despertar" />
-                            <span>Mamando</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="cama-compartilhada-despertar" />
-                            <span>Levando para cama compartilhada</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="ninando-despertar" />
-                            <span>Ninando</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="chupeta-despertar" />
-                            <span>Com chupeta</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="rede-despertar" />
-                            <span>Balançando na rede</span>
-                        </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="checkbox" class="filled-in" id="outra-despertar" class="outra-opcao" />
-                            <span>Outra forma</span>
-                        </label>
-                        <input type="text" id="outra-detalhe-despertar" class="outra-detalhe hidden"
-                            placeholder="Qual?">
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card-panel blue lighten-4">
-            <i class="material-icons tiny">info</i>
-            <span>Se após seu bebê acordar, você precisou amamentar, niná-lo e oferecer a chupeta, selecione todas as
-                opções. Quanto mais precisa for sua resposta, mais precisas serão nossas análises e sugestões.</span>
-        </div>
+        <div id="d7-despertar-adormecer"></div>
     </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
@@ -1192,6 +997,44 @@
             <input type="hidden" name="resumo" id="resumo">
             <input type="hidden" name="idadeBebe" id="idade-bebe">
             <input type="hidden" name="tempoAcordadoEsperado" id="tempo-acordado">
+
+            <div class="d7-bloco blue lighten-5">
+                <h6>Vocês acompanharam a noite?</h6>
+                <div class="d7-opcoes">
+                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="completa"><span>Sim, a noite toda</span></label></p>
+                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="parcial"><span>Só parte da noite</span></label></p>
+                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="desconhecida"><span>Não sei</span></label></p>
+                </div>
+                <div id="d7-sem-despertares" class="hidden" style="margin-top: 8px;">
+                    <h6>Nenhum despertar foi registrado. O que aconteceu?</h6>
+                    <div class="d7-opcoes">
+                        <p><label><input type="radio" class="with-gap" name="d7-despertares" value="nenhum_observado"><span>Não observei despertares</span></label></p>
+                        <p><label><input type="radio" class="with-gap" name="d7-despertares" value="nao_registrados"><span>Houve, mas não registrei</span></label></p>
+                        <p><label><input type="radio" class="with-gap" name="d7-despertares" value="nao_sei"><span>Não sei</span></label></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d7-bloco amber lighten-5">
+                <h6>Hoje foi um dia fora do comum?</h6>
+                <div class="d7-opcoes">
+                    <p><label><input type="radio" class="with-gap" name="d7-atipico" value="nao"><span>Não</span></label></p>
+                    <p><label><input type="radio" class="with-gap" name="d7-atipico" value="sim"><span>Sim</span></label></p>
+                </div>
+                <div id="d7-atipico-sub" class="d7-sub hidden">
+                    <select id="d7-atipico-motivo" class="browser-default">
+                        <option value="">Qual o motivo?</option>
+                        <option>Doença ou febre</option>
+                        <option>Vacina</option>
+                        <option>Dentes</option>
+                        <option>Viagem ou passeio</option>
+                        <option>Visitas ou festa</option>
+                        <option>Mudança na rotina da família</option>
+                        <option>Outro</option>
+                    </select>
+                    <input type="text" id="d7-atipico-detalhe" maxlength="120" placeholder="Quer contar mais? (opcional)">
+                </div>
+            </div>
 
             {{-- Observações do modal --}}
             <div class="input-field">
@@ -1223,6 +1066,8 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
     
+    @include('site.desafio._registro_d7')
+
     <script>
         // Variáveis globais
         let ritualNoturnoRegistrado = false;
@@ -1337,11 +1182,10 @@ const tituloSoneca = sonecaAtual === 1 ? 'Primeira' :
     
     // Limpar campo de acordou e associações
     $('#hora-acordou').val('');
-    $('.opcoes-adormecer input[type="checkbox"]').prop('checked', false);
-    $('.opcoes-depois-adormecer input[type="checkbox"]').prop('checked', false);
-    $('.sub-opcoes input[type="radio"]').prop('checked', false);
-    $('.outra-detalhe').addClass('hidden').val('');
-    $('#card-incomoda').hide();
+    d7RenderAdormecer('d7-soneca-adormecer');
+    d7RenderTransferencia('d7-soneca-local');
+    d7RenderAcordar('d7-soneca-acordar');
+    $('#d7-soneca-extras').empty();
 }  
         // Verificar se há estado salvo
 function verificarEstadoSalvo() {
@@ -1450,7 +1294,14 @@ function finalizarDiaCompleto(observacoes = '') {
         totalSonecas,
         totalDespertares,
         tempoTotalSonecas,
-        avaliacao: totalDespertares <= 2 ? 'Boa noite' : 'Noite agitada'
+        avaliacao: totalDespertares <= 2 ? 'Boa noite' : 'Noite agitada',
+        // Item 16: cobertura da noite; "nenhum observado" é diferente de resposta em branco
+        noite: {
+            cobertura: d7Valor('d7-cobertura'),
+            despertares: totalDespertares > 0 ? 'registrados' : d7Valor('d7-despertares')
+        },
+        // Item 17: dia fora do comum
+        atipico: d7ColetarAtipico()
     };
 }
 
@@ -1699,11 +1550,22 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
    function finalizarRitualNoturno() {
     const inicioRitual = $('#inicio-ritual').val();
     const sonoNoturno = $('#sono-noturno').val();
-    const localSono = $('#local-sono').val();
-    
-    if (!inicioRitual || !sonoNoturno || !localSono) {
-        M.toast({html: 'Por favor, preencha todos os campos do ritual noturno'});
+    if (!inicioRitual || !sonoNoturno) {
+        M.toast({html: 'Por favor, preencha os horários do ritual noturno'});
         return;
+    }
+    const adormecerNoite = d7ColetarAdormecer('d7-noite-adormecer');
+    const localNoite = d7ColetarTransferencia('d7-noite-local');
+    if (adormecerNoite.erro || localNoite.erro) {
+        M.toast({html: adormecerNoite.erro || localNoite.erro});
+        return;
+    }
+    // Valor antigo de "Onde dormiu?", ainda lido pelos passos
+    let localSono = 'outro';
+    if (localNoite.continuouEm === 'Cama com os pais') {
+        localSono = 'cama-compartilhada';
+    } else if (localNoite.continuouEm === 'Berço ou cama') {
+        localSono = localNoite.quarto === 'Quarto dos pais' ? 'quarto-pais' : 'berço';
     }
     
     // Calcular duração do ritual
@@ -1715,6 +1577,15 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
         sonoNoturno,
         duracaoRitual,
         localSono,
+        associacoes: Object.assign(d7Compat(adormecerNoite, localNoite), {
+            tentativas: adormecerNoite.tentativas,
+            desfecho: adormecerNoite.desfecho,
+            sucao: adormecerNoite.sucao,
+            quarto: localNoite.quarto,
+            adormeceuEm: localNoite.adormeceuEm,
+            continuouEm: localNoite.continuouEm,
+            transferencia: localNoite.transferencia
+        }),
         data: new Date().toLocaleDateString('pt-BR'),
         timestamp: new Date().toISOString()
     };
@@ -1783,7 +1654,6 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
     
     // Salvar estado
     salvarEstado();
-    console.log(estado);
 }
 
     function atualizarBotoesAposRitual() {
@@ -1817,24 +1687,14 @@ function salvarDespertar() {
         return;
     }
     
-    // Coletar formas de voltar a dormir
-    const formasVolta = [];
-    
-    if ($('#sozinho-despertar').is(':checked')) formasVolta.push('Sozinho');
-    if ($('#mamando-despertar').is(':checked')) formasVolta.push('Mamando');
-    if ($('#cama-compartilhada-despertar').is(':checked')) formasVolta.push('Cama compartilhada');
-    if ($('#ninando-despertar').is(':checked')) formasVolta.push('Ninando');
-    if ($('#chupeta-despertar').is(':checked')) formasVolta.push('Chupeta');
-    if ($('#rede-despertar').is(':checked')) formasVolta.push('Rede');
-    if ($('#outra-despertar').is(':checked')) {
-        const outraDetalhe = $('#outra-detalhe-despertar').val();
-        formasVolta.push(`Outra: ${outraDetalhe || 'Não especificado'}`);
-    }
-    
-    if (formasVolta.length === 0) {
-        M.toast({html: 'Selecione pelo menos uma forma como o bebê voltou a dormir'});
+    // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
+    const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
+    if (adormecerDesp.erro) {
+        M.toast({html: 'Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).'});
         return;
     }
+    // Valor antigo, ainda lido pelas telas atuais
+    const formasVolta = adormecerDesp.desfecho.map(v => v === D7_SEM_AJUDA ? 'Sozinho' : v);
     
     // Calcular duração
     const duracao = calcularDuracao(horaAcordou, horaDormiu);
@@ -1849,6 +1709,9 @@ function salvarDespertar() {
         horaDormiu,
         duracao,
         formasVolta,
+        tentativas: adormecerDesp.tentativas,
+        desfecho: adormecerDesp.desfecho,
+        sucao: adormecerDesp.sucao,
         timestamp: new Date().toLocaleTimeString('pt-BR')
     });
     
@@ -1982,9 +1845,18 @@ function analisarSonecaComAssociacoes() {
     
     // Coletar associações de sono ANTES de fechar o modal
     const associacoes = coletarAssociacoesSoneca();
+    if (associacoes.erro) {
+        M.toast({html: associacoes.erro});
+        return;
+    }
+    const acordar = d7ColetarAcordar('d7-soneca-acordar', inicioSoneca, horaAcordou);
+    if (acordar.erro) {
+        M.toast({html: acordar.erro});
+        return;
+    }
     
-    // Calcular duração
-    const duracao = calcularDuracao(inicioSoneca, horaAcordou);
+    // Duração = sono efetivo (a pausa acordado entre dois sonos não conta)
+    const duracao = acordar.sonoEfetivo;
     
     // Calcular janelas
     const janelaSono = calcularDuracao(ultimoHorarioAcordou, inicioSoneca);
@@ -2008,7 +1880,8 @@ function analisarSonecaComAssociacoes() {
         analiseJanela,
         analiseDuracao,
         situacaoGeral,
-        associacoes
+        associacoes,
+        acordar
     };
     
     // Fechar modal de preenchimento
@@ -2016,6 +1889,8 @@ function analisarSonecaComAssociacoes() {
     
     // Mostrar análise primeiro (como estava antes)
     mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, horaSentiuSono, inicioSoneca, horaAcordou, duracao, janelaSono, janelaSinalSono, ultimoHorarioAcordou, associacoes);
+        // Perguntas extras só depois de registrar a soneca
+    d7RenderExtras('d7-soneca-extras', associacoes.desfecho);
     
     // Abrir modal de análise
     setTimeout(function() {
@@ -2025,60 +1900,22 @@ function analisarSonecaComAssociacoes() {
 
 // Função para coletar associações da soneca
 function coletarAssociacoesSoneca() {
-    // Coletar dados de como adormeceu
-    const comoAdormeceu = [];
-    if ($('#adormeceu-mamando').is(':checked')) comoAdormeceu.push('Mamando');
-    if ($('#adormeceu-ninando').is(':checked')) comoAdormeceu.push('Ninando');
-    if ($('#adormeceu-carrinho').is(':checked')) comoAdormeceu.push('Carrinho');
-    if ($('#adormeceu-rede').is(':checked')) comoAdormeceu.push('Rede');
-    if ($('#adormeceu-chupeta').is(':checked')) comoAdormeceu.push('Chupeta');
-    if ($('#adormeceu-outro').is(':checked')) {
-        const outroDetalhe = $('#adormeceu-outro-detalhe').val();
-        comoAdormeceu.push(`Outro: ${outroDetalhe || 'Não especificado'}`);
-    }
+    const adormecer = d7ColetarAdormecer('d7-soneca-adormecer');
+    const local = d7ColetarTransferencia('d7-soneca-local');
+    const erro = adormecer.erro || local.erro;
 
-    // Coletar dados do depois de adormecer
-    const depoisAdormecer = [];
-    const detalhesAdormecer = {};
-    
-    if ($('#sucao-nao-nutritiva').is(':checked')) {
-        depoisAdormecer.push('Sucção não nutritiva');
-        if ($('#sucao-tentou-tirar').is(':checked')) {
-            detalhesAdormecer.sucao = 'Tentou tirar do peito';
-        } else if ($('#sucao-nao-tentou').is(':checked')) {
-            detalhesAdormecer.sucao = 'Não tentou tirar do peito';
-        }
-    }
-    
-    if ($('#colo-soneca').is(':checked')) {
-        depoisAdormecer.push('Ficou no colo');
-        if ($('#colo-tentou-tirar').is(':checked')) {
-            detalhesAdormecer.colo = 'Tentou tirar do colo';
-        } else if ($('#colo-nao-tentou').is(':checked')) {
-            detalhesAdormecer.colo = 'Não tentou tirar do colo';
-        }
-    }
-    
-    if ($('#berco-soneca').is(':checked')) depoisAdormecer.push('Berço/cama');
-    if ($('#carrinho-soneca').is(':checked')) depoisAdormecer.push('Carrinho');
-    if ($('#rede-soneca').is(':checked')) depoisAdormecer.push('Rede');
-    if ($('#outro-soneca').is(':checked')) {
-        const outroDetalhe = $('#outro-soneca-detalhe').val();
-        depoisAdormecer.push(`Outro: ${outroDetalhe || 'Não especificado'}`);
-    }
-
-    // Coletar se incomoda
-    let incomoda = null;
-    if ($('#incomoda-sim').is(':checked')) incomoda = 'Sim';
-    if ($('#incomoda-nao').is(':checked')) incomoda = 'Não';
-
-    return {
-        comoAdormeceu,
-        depoisAdormecer,
-        detalhesAdormecer,
-        incomoda,
+    return Object.assign(d7Compat(adormecer, local), {
+        tentativas: adormecer.tentativas,
+        desfecho: adormecer.desfecho,
+        sucao: adormecer.sucao,
+        quarto: local.quarto,
+        adormeceuEm: local.adormeceuEm,
+        continuouEm: local.continuouEm,
+        transferencia: local.transferencia,
+        incomoda: null,
+        erro: erro,
         timestamp: new Date().toLocaleTimeString('pt-BR')
-    };
+    });
 }
 
 // Função para mostrar análise incluindo associações
@@ -2206,8 +2043,19 @@ function analisarSoneca() {
         numero: historicoSonecas.length + 1,
         sentiuSono: horaSentiuSono,
         inicio: inicioSoneca,
-        termino: horaAcordou,
+        termino: terminoFinal,
+        primeiroDespertar: horaAcordou,
         duracao: duracao,
+        acordar: {
+            comoAcordou: acordar.comoAcordou,
+            pareciaCansado: acordar.parecia_cansado,
+            acao: acordar.acao,
+            retomada: acordar.retomada,
+            fimDefinitivo: acordar.fimDefinitivo,
+            pausa: acordar.pausa,
+            prolongada: acordar.prolongada
+        },
+        extras: extras,
         janelaSono: janelaSono,
         situacao: situacaoGeral.codigo,
         detalhes: {
@@ -2242,16 +2090,34 @@ function finalizarAnaliseSoneca() {
         analiseJanela,
         analiseDuracao,
         situacaoGeral,
-        associacoes
+        associacoes,
+        acordar
     } = sonecaTemporaria;
+
+    const extras = d7ColetarExtras('d7-soneca-extras');
+    associacoes.incomoda = d7IncomodaCompat(extras);
+    delete associacoes.erro;
+    // Com retomada, a soneca termina quando o bebê acordou de vez
+    const terminoFinal = acordar.fimDefinitivo || horaAcordou;
     
     // Registrar no histórico
     historicoSonecas.push({
         numero: historicoSonecas.length + 1,
         sentiuSono: horaSentiuSono,
         inicio: inicioSoneca,
-        termino: horaAcordou,
+        termino: terminoFinal,
+        primeiroDespertar: horaAcordou,
         duracao: duracao,
+        acordar: {
+            comoAcordou: acordar.comoAcordou,
+            pareciaCansado: acordar.parecia_cansado,
+            acao: acordar.acao,
+            retomada: acordar.retomada,
+            fimDefinitivo: acordar.fimDefinitivo,
+            pausa: acordar.pausa,
+            prolongada: acordar.prolongada
+        },
+        extras: extras,
         janelaSono: janelaSono,
         situacao: situacaoGeral.codigo,
         detalhes: {
@@ -2267,7 +2133,7 @@ function finalizarAnaliseSoneca() {
     respostasQuestionarioAtual = {};
     
     // Atualizar o último horário que acordou
-    ultimoHorarioAcordou = horaAcordou;
+    ultimoHorarioAcordou = terminoFinal;
     
     // Atualizar registro visual
     atualizarRegistroVisual();
@@ -5439,8 +5305,7 @@ function abrirModalDespertar() {
     $('#hora-dormiu-despertar').val(horaAtual);
     
     // Limpar checkboxes
-    $('.opcoes-volta-sono input[type="checkbox"]').prop('checked', false);
-    $('#outra-detalhe-despertar').val('').addClass('hidden');
+    d7RenderAdormecer('d7-despertar-adormecer', D7_OPCOES_DESPERTAR);
     
     // Atualizar título com o próximo número
     const proximoNumero = historicoDespertares.length + 1;
@@ -5459,24 +5324,14 @@ function salvarDespertar() {
         return;
     }
     
-    // Coletar formas de voltar a dormir
-    const formasVolta = [];
-    
-    if ($('#sozinho-despertar').is(':checked')) formasVolta.push('Sozinho');
-    if ($('#mamando-despertar').is(':checked')) formasVolta.push('Mamando');
-    if ($('#cama-compartilhada-despertar').is(':checked')) formasVolta.push('Cama compartilhada');
-    if ($('#ninando-despertar').is(':checked')) formasVolta.push('Ninando');
-    if ($('#chupeta-despertar').is(':checked')) formasVolta.push('Chupeta');
-    if ($('#rede-despertar').is(':checked')) formasVolta.push('Rede');
-    if ($('#outra-despertar').is(':checked')) {
-        const outraDetalhe = $('#outra-detalhe-despertar').val();
-        formasVolta.push(`Outra: ${outraDetalhe || 'Não especificado'}`);
-    }
-    
-    if (formasVolta.length === 0) {
-        M.toast({html: 'Selecione pelo menos uma forma como o bebê voltou a dormir'});
+    // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
+    const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
+    if (adormecerDesp.erro) {
+        M.toast({html: 'Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).'});
         return;
     }
+    // Valor antigo, ainda lido pelas telas atuais
+    const formasVolta = adormecerDesp.desfecho.map(v => v === D7_SEM_AJUDA ? 'Sozinho' : v);
     
     // Calcular duração
     const duracao = calcularDuracao(horaAcordou, horaDormiu);
@@ -5491,6 +5346,9 @@ function salvarDespertar() {
         horaDormiu,
         duracao,
         formasVolta,
+        tentativas: adormecerDesp.tentativas,
+        desfecho: adormecerDesp.desfecho,
+        sucao: adormecerDesp.sucao,
         timestamp: new Date().toLocaleTimeString('pt-BR')
     });
     
@@ -5502,8 +5360,7 @@ function salvarDespertar() {
     // Limpar formulário
     $('#hora-acordou-despertar').val('');
     $('#hora-dormiu-despertar').val('');
-    $('.opcoes-volta-sono input[type="checkbox"]').prop('checked', false);
-    $('#outra-detalhe-despertar').val('').addClass('hidden');
+    d7RenderAdormecer('d7-despertar-adormecer', D7_OPCOES_DESPERTAR);
     
     M.toast({html: `Despertar ${numeroDespertar} salvo com sucesso!`});
     
@@ -6074,6 +5931,24 @@ function confirmarFinalizarDia() {
         return;
     }
     
+    if (!d7Valor('d7-cobertura')) {
+        M.toast({html: 'Conte se vocês acompanharam a noite.'});
+        return;
+    }
+    if (historicoDespertares.length === 0 && !d7Valor('d7-despertares')) {
+        M.toast({html: 'Nenhum despertar foi registrado. Conte o que aconteceu.'});
+        return;
+    }
+    const atipico = d7Valor('d7-atipico');
+    if (!atipico) {
+        M.toast({html: 'Conte se hoje foi um dia fora do comum.'});
+        return;
+    }
+    if (atipico === 'sim' && !$('#d7-atipico-motivo').val()) {
+        M.toast({html: 'Escolha o motivo do dia fora do comum.'});
+        return;
+    }
+
     
 
     // Fechar modal

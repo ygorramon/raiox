@@ -47,6 +47,17 @@
 
             <h5>1. Dados do desafio</h5>
             <p>Envie este arquivo ao ChatGPT para gerar a análise, ou consulte os dados abaixo.</p>
+            @if ($challenge->pedePrioridades())
+                <div class="alert {{ $challenge->prioridadesRespondidas() ? 'alert-info' : 'alert-secondary' }}">
+                    @if ($challenge->prioridadesRespondidas())
+                        <strong>Pedido da família:</strong> {{ $challenge->prioridades['prioridade'] }}<br>
+                        <strong>Querem manter:</strong> {{ $challenge->prioridades['manter'] }}
+                        <br><small>Comece a análise por aqui; as demais respostas estão no arquivo.</small>
+                    @else
+                        A família ainda não respondeu as prioridades.
+                    @endif
+                </div>
+            @endif
             <a href="{{ route('challenge.analise-ia.exportar', $challenge->id) }}" class="btn btn-primary mb-2">
                 <i class="fas fa-download"></i> Baixar dados (.txt)
             </a>

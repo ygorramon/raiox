@@ -10,8 +10,9 @@ class PreencherNomeChamadoExistentes extends Migration
     public function up()
     {
         DB::table('clients')->whereNull('nome_chamado')->whereNotNull('nameBaby')
-            ->orderBy('id')->select('id', 'nameBaby')
-            ->chunk(500, function ($clientes) {
+            ->select('id', 'nameBaby')
+            // Por id: o filtro muda a cada lote, e chunk() comum pularia registros
+            ->chunkById(500, function ($clientes) {
                 foreach ($clientes as $c) {
                     $partes = preg_split('/\s+/u', trim($c->nameBaby));
                     $primeiro = $partes ? mb_substr($partes[0], 0, 80) : '';

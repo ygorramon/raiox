@@ -30,14 +30,33 @@ class TextosSemana
             return 'O primeiro sinal de sono não foi registrado nas sonecas, por isso não dá para compará-lo com a faixa da idade.';
         }
 
-        $texto = 'Em ' . $s->dentro . ' ' . self::de($s->validos) . ' ' . $s->validos . ' ' . self::plural($s->validos, 'soneca', 'sonecas')
-            . ', o primeiro sinal veio na faixa esperada para a idade (' . $faixa->sinalMin . ' a ' . $faixa->sinalMax . ' minutos acordado).';
-        if ($s->antes && $s->depois) {
-            $texto .= ' Em ' . $s->antes . ' veio antes e em ' . $s->depois . ', depois.';
-        } elseif ($s->antes) {
-            $texto .= ' Em ' . $s->antes . ' veio antes.';
-        } elseif ($s->depois) {
-            $texto .= ' Em ' . $s->depois . ' veio depois.';
+        $ref = ' para a idade (' . $faixa->sinalMin . ' a ' . $faixa->sinalMax . ' minutos acordado).';
+        $onde = ['dentro' => 'na faixa esperada', 'antes' => 'antes da faixa esperada', 'depois' => 'depois da faixa esperada'];
+        $unico = null;
+        foreach ($onde as $k => $frase) {
+            if ($s->$k == $s->validos) {
+                $unico = $frase;
+            }
+        }
+
+        if ($unico) {
+            // Todas as sonecas com sinal caíram no mesmo lugar (inclui o caso de uma só)
+            if ($s->semRegistro) {
+                $quem = $s->validos == 1 ? 'Na única soneca com sinal registrado' : 'Nas ' . $s->validos . ' sonecas com sinal registrado';
+            } else {
+                $quem = $s->validos == 1 ? 'Na soneca registrada' : 'Nas ' . $s->validos . ' sonecas';
+            }
+            $texto = $quem . ', o primeiro sinal veio ' . $unico . $ref;
+        } else {
+            $texto = ($s->dentro ? 'Em ' . $s->dentro . ' das ' : 'Em nenhuma das ') . $s->validos . ' sonecas'
+                . ', o primeiro sinal veio na faixa esperada' . $ref;
+            if ($s->antes && $s->depois) {
+                $texto .= ' Em ' . $s->antes . ' veio antes e em ' . $s->depois . ', depois.';
+            } elseif ($s->antes) {
+                $texto .= ' Nas outras ' . $s->antes . ', veio antes.';
+            } elseif ($s->depois) {
+                $texto .= ' Nas outras ' . $s->depois . ', veio depois.';
+            }
         }
         if ($s->semRegistro) {
             $texto .= ' Em ' . $s->semRegistro . ' ' . self::plural($s->semRegistro, 'soneca', 'sonecas') . ', o sinal não foi registrado.';
@@ -58,7 +77,12 @@ class TextosSemana
                 . ', a criança dormiu em até ' . $limite . ' após o sinal.';
         }
 
-        return 'Em ' . $s->dentro . ' ' . self::de($s->validos) . ' ' . $s->validos . ' ' . self::plural($s->validos, 'soneca', 'sonecas')
+        if (!$s->dentro) {
+            return ($s->validos == 1 ? 'Na soneca registrada' : 'Nas ' . $s->validos . ' sonecas')
+                . ', a criança levou mais de ' . $limite . ' para dormir após o sinal.';
+        }
+
+        return 'Em ' . $s->dentro . ' das ' . $s->validos . ' sonecas'
             . ', a criança dormiu em até ' . $limite . ' após o sinal. Em ' . $s->acima . ', levou mais tempo.';
     }
 
@@ -147,12 +171,6 @@ class TextosSemana
     private static function plural($n, $um, $varios)
     {
         return $n == 1 ? $um : $varios;
-    }
-
-    // "das" para sonecas (feminino)
-    private static function de($n)
-    {
-        return $n == 1 ? 'da' : 'das';
     }
 
     private static function juntar(array $itens)

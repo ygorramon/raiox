@@ -772,6 +772,9 @@
             <!-- Os despertares serão adicionados dinamicamente aqui -->
         </div>
 
+        <!-- Botões da etapa atual, sempre à vista (preenchidos por d7AtualizarAcoes) -->
+        <div id="d7-acoes" class="center-align" style="margin: 20px 0;"></div>
+
        <div id="container-finalizar-dia" class="hidden" style="margin: 30px 0; text-align: center;">
     <div class="card-panel green lighten-4">
         <h5>🎉 Dia Quase Concluído!</h5>
@@ -927,7 +930,6 @@
         <div id="d7-noite-adormecer"></div>
         <div id="d7-noite-local"></div>
     </div>
-    </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
         <a href="#!" class="waves-effect waves-green btn teal" onclick="finalizarRitualNoturno()">Salvar e Registrar
@@ -1071,6 +1073,33 @@
     <script>
         // Variáveis globais
         let ritualNoturnoRegistrado = false;
+
+        // Barra de ações: mostra os botões da etapa atual sem precisar abrir os itens da lista
+        let d7AcoesChave = null;
+        function d7AtualizarAcoes() {
+            const ritual = !!localStorage.getItem('ritualNoturno');
+            const chave = [rotinaIniciada, historicoSonecas.length, ritual].join('|');
+            if (chave === d7AcoesChave) return;
+            d7AcoesChave = chave;
+
+            const botao = (cor, icone, texto, attrs) =>
+                `<a class="waves-effect waves-light btn-large ${cor}" ${attrs}><i class="material-icons left">${icone}</i>${texto}</a>`;
+            let html = '';
+            if (!rotinaIniciada) {
+                html = botao('teal modal-trigger', 'wb_sunny', 'Iniciar o dia', 'href="#modal-inicio-dia"');
+            } else if (!ritual) {
+                const n = historicoSonecas.length + 1;
+                html = botao('blue modal-trigger', 'hotel', `Adicionar ${n}ª soneca`, 'href="#modal-preenchimento-soneca" onclick="prepararNovaSoneca()"')
+                     + botao('purple', 'brightness_3', 'Registrar ritual noturno', 'href="#!" onclick="iniciarRitualNoturno()"');
+            } else {
+                html = botao('purple modal-trigger', 'add', 'Registrar despertar da noite', 'href="#modal-despertar" onclick="abrirModalDespertar()"');
+            }
+            $('#d7-acoes').html(html);
+        }
+        $(function () {
+            d7AtualizarAcoes();
+            setInterval(d7AtualizarAcoes, 800);
+        });
 
         let inicioDia = '';
         let dia = '';
@@ -1520,7 +1549,8 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
         const horaAtual = `${horas}:${minutos}`;
 
         $('#inicio-ritual').val(horaAtual);
-        $('#sono-noturno').val(horaAtual);
+        // Que horas adormeceu fica em branco: a mãe informa o horário real
+        $('#sono-noturno').val('');
 
         // Abrir modal de ritual noturno
         setTimeout(function () {
@@ -1551,13 +1581,13 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
     const inicioRitual = $('#inicio-ritual').val();
     const sonoNoturno = $('#sono-noturno').val();
     if (!inicioRitual || !sonoNoturno) {
-        M.toast({html: 'Por favor, preencha os horários do ritual noturno'});
+        d7Avisar('Por favor, preencha os horários do ritual noturno', $('#inicio-ritual, #sono-noturno').filter(function () { return !this.value; }));
         return;
     }
     const adormecerNoite = d7ColetarAdormecer('d7-noite-adormecer');
     const localNoite = d7ColetarTransferencia('d7-noite-local');
     if (adormecerNoite.erro || localNoite.erro) {
-        M.toast({html: adormecerNoite.erro || localNoite.erro});
+        d7Avisar(adormecerNoite.erro || localNoite.erro, d7BlocoPendente(adormecerNoite.erro ? 'd7-noite-adormecer' : 'd7-noite-local'));
         return;
     }
     // Valor antigo de "Onde dormiu?", ainda lido pelos passos
@@ -1690,7 +1720,7 @@ function salvarDespertar() {
     // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
     const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
     if (adormecerDesp.erro) {
-        M.toast({html: 'Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).'});
+        d7Avisar('Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).', d7BlocoPendente('d7-despertar-adormecer'));
         return;
     }
     // Valor antigo, ainda lido pelas telas atuais
@@ -1839,19 +1869,20 @@ function analisarSonecaComAssociacoes() {
     const horaAcordou = $('#hora-acordou').val();
     
     if (!horaSentiuSono || !inicioSoneca || !horaAcordou) {
-        M.toast({html: 'Por favor, preencha todos os campos da soneca'});
+        d7Avisar('Por favor, preencha os três horários da soneca.', $('#hora-sentiu-sono, #inicio-soneca, #hora-acordou').filter(function () { return !this.value; }));
         return;
     }
     
     // Coletar associações de sono ANTES de fechar o modal
     const associacoes = coletarAssociacoesSoneca();
     if (associacoes.erro) {
-        M.toast({html: associacoes.erro});
+        const bloco = d7ColetarAdormecer('d7-soneca-adormecer').erro ? 'd7-soneca-adormecer' : 'd7-soneca-local';
+        d7Avisar(associacoes.erro, d7BlocoPendente(bloco));
         return;
     }
     const acordar = d7ColetarAcordar('d7-soneca-acordar', inicioSoneca, horaAcordou);
     if (acordar.erro) {
-        M.toast({html: acordar.erro});
+        d7Avisar(acordar.erro, d7BlocoPendente('d7-soneca-acordar'));
         return;
     }
     
@@ -5327,7 +5358,7 @@ function salvarDespertar() {
     // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
     const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
     if (adormecerDesp.erro) {
-        M.toast({html: 'Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).'});
+        d7Avisar('Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).', d7BlocoPendente('d7-despertar-adormecer'));
         return;
     }
     // Valor antigo, ainda lido pelas telas atuais
@@ -5958,21 +5989,6 @@ function confirmarFinalizarDia() {
     finalizarDiaCompleto(observacoes);
 }
 
-    document.getElementById("btnFinalizarDia").addEventListener("click", function () {
-        fetch("/rotinas", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').getAttribute("content")
-            },
-            body: JSON.stringify( diaCompleto) // aqui vai o JSON do console.log
-        })
-            .then(res => res.json())
-            .then(data => {
-                alert(data.message);
-            })
-            .catch(err => console.error(err));
-    });
 function toggleVideo(button) {
     const videoContainer = button.nextElementSibling;
     const isHidden = videoContainer.style.display === 'none';

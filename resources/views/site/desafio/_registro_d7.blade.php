@@ -2,11 +2,17 @@
 <style>
     .d7-bloco { border-radius: 6px; padding: 12px 14px; margin-top: 15px; }
     .d7-bloco h6 { font-weight: 600; margin: 4px 0 6px; }
+    .d7-pendente { outline: 2px solid #e53935; outline-offset: 2px; border-radius: 6px; }
     .d7-ajuda { font-size: 0.85rem; color: #666; margin: 0 0 8px; }
     .d7-opcoes { display: flex; flex-wrap: wrap; gap: 6px 14px; }
     .d7-opcoes p { margin: 2px 0; }
     .d7-ordem { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px;
         background: #26a69a; color: #fff; text-align: center; font-size: 0.75rem; margin-left: 4px; }
+    .d7-ordem.hidden { display: none; }
+    .d7-bloco [type="checkbox"] + span, .d7-bloco [type="radio"] + span { color: #333; }
+    #d7-acoes .btn-large { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 380px;
+        margin: 8px auto !important; height: auto; min-height: 54px; line-height: 1.3; padding: 12px 16px; white-space: normal; }
+    #d7-acoes .btn-large i { float: none; margin-right: 10px; line-height: 1; }
     .d7-sub { margin: 8px 0 0 12px; padding-left: 10px; border-left: 3px solid #ddd; }
     .d7-erro { color: #c62828; font-size: 0.9rem; margin-top: 6px; }
     .d7-extra-linha { border-top: 1px solid #eee; padding: 8px 0; }
@@ -38,6 +44,36 @@
         tituloTentativa: 'O que vocês tentaram para o bebê voltar a dormir, em que ordem?',
         tituloDesfecho: 'O que estava acontecendo quando voltou a dormir?',
     };
+
+    // Mostra o aviso e leva a mãe até a pergunta que falta responder
+    function d7Avisar(msg, alvo) {
+        M.Toast.dismissAll();
+        M.toast({ html: msg, displayLength: 6000 });
+        const el = alvo ? $(alvo).filter(':visible').first() : $();
+        if (!el.length) return;
+        $('.d7-pendente').removeClass('d7-pendente');
+        el.addClass('d7-pendente');
+        el[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.one('change input', function () { el.removeClass('d7-pendente'); });
+    }
+
+    // Primeiro bloco do componente com pergunta sem resposta
+    function d7BlocoPendente(id) {
+        let alvo = null;
+        $('#' + id + ' .d7-bloco').each(function () {
+            if (alvo) return;
+            const bloco = $(this);
+            if (bloco.find('.d7-desf').length && !bloco.find('.d7-desf:checked').length) { alvo = bloco; return; }
+            const nomes = {};
+            bloco.find('input[type=radio]').filter(':visible').each(function () { nomes[this.name] = true; });
+            for (const n in nomes) {
+                if (!bloco.find('input[name="' + n + '"]:checked').length) { alvo = $('input[name="' + n + '"]').first().closest('p').prevAll('h6').first(); if (!alvo.length) alvo = bloco; return; }
+            }
+            const horas = bloco.find('input[type=time]').filter(':visible').filter(function () { return !this.value; });
+            if (horas.length) { alvo = horas.first(); }
+        });
+        return alvo || $('#' + id);
+    }
 
     function d7Esc(t) {
         return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

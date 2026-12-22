@@ -304,3 +304,94 @@ As decisões 1, 2, 9 e 10 da seção 10 não tinham sido respondidas. Foram apli
   ```
 - **Erro de JS que já existia:** `Cannot read properties of null (reading 'children')` aparece em todas as páginas da mãe. O layout inicia o `MStepper` mesmo sem `.stepper` na página. Não foi causado pela Fase 1 e não impede o uso.
 - **Fora da Fase 1:** X4 (despertar sem horário de volta), X5 e X6 ficam para a Fase 2.
+
+---
+
+## 14. Fase 2 implementada (22/12/2026, sem commit)
+
+### 14.1 Decisões aplicadas (tiradas do próprio documento)
+
+- **Despertar "longo" (decisão 3):** a pergunta E1 abre sozinha a partir de 30 min, quando a família marca "longo" ou quando o horário de volta ainda não é conhecido. Nos episódios menores, o link "Detalhar como a criança acordou" abre a mesma pergunta, que fica opcional (T9).
+- **"Presença" e "toque" (decisão 11):** entram na lista de ajudas. "Carinho" passa a aparecer como "Toque ou carinho", mantendo o valor gravado.
+
+### 14.2 O que mudou no diário (tela da família)
+
+| Campo | Onde | Como |
+|---|---|---|
+| S1 Primeiro sinal | Soneca e início da noite | Lista de sinais (aceita vários), "Outro", "Não percebi sinal" e "Não observei". O horário só é exigido quando o sinal foi percebido e pode ser marcado como aproximado. Uma soneca sem sinal não gera mais o intervalo do sinal: aparece como "sem registro". |
+| S2 Início da ajuda | Soneca e início da noite | Horário (aproximado ou não), "Não precisou de ajuda" ou "Não sei". Na noite, se a ajuda ficar fora do intervalo entre o início do ritual e o sono, a tela pede confirmação. |
+| R1 Movimento do dia | Ritual noturno (uma vez por dia) | Minutos inteiros, contados ou estimados, ou "Não sei" (com o motivo, sem minutos). Também a comparação com o habitual: menos, igual, mais ou não sei. |
+| E2 Alimentação | Ritual noturno (opcional) | Comparação com o costume e horário da última refeição. |
+| R4 Ninando | Ritual noturno | Total (contado ou estimado), trechos com horário (mostra a soma), "Não ninamos" ou "Não sei", além de um campo livre "o que acalmou ou agitou". **Recusa** um tempo ninando maior que o ritual (T12), trechos fora do ritual e trechos sobrepostos. |
+| A2 Trocas | Ritual noturno | Colo→berço e berço→colo, ou "sei só o total", ou "Nenhuma troca", ou "Não sei". Só aceita números inteiros. |
+| A1 Ajudas | Todas as listas | Inclui "Presença ao lado, sem contato". |
+| E1 Estado ao acordar | Despertar | Aceita várias opções. "Não sei", "Não observei" e "Não lembro" só valem sozinhas. Traz o aviso sobre "Querendo brincar". |
+| A3 "Sozinha" | Despertar com "Dormiu sem ajuda" | Ninguém chegou perto, alguém ao lado sem contato, só a voz, alguém tocou ou não sei. |
+| E3, E4 e E5 | Despertar, em "Mais detalhes" (opcional) | Sinais de fome e o que aceitou; peito ou costas no primeiro contato e ajuste; para claridade, barulho, música, ruído branco e ventilação, se mudaram antes ou depois do chamado, mais a opção "Nada mudou". |
+| X4 Volta sem horário | Despertar | "Ainda não sei que horas voltou a dormir". O episódio entra na contagem com a duração marcada como não calculada (T27). |
+| Edição | Despertar | Botão "Editar": reabre o episódio preenchido e atualiza o mesmo registro (mesmo identificador), sem mexer nos outros (T9). |
+| X5 Identificadores | Soneca, noite e despertar | Cada registro novo ganha um identificador (`S…`, `N…`, `E…`). Os registros antigos aparecem no TXT pela posição (`D2-E3`). |
+| C2 Cobertura | Fechamento do dia | Opções: noite toda, só parte (com o trecho), não acompanhei ou não lembro. Também quem acompanhou e, se já souber, a hora em que acordou de vez e saiu da cama. A hora de acordar de vez fecha a noite quando não há o dia seguinte. |
+| C4 Histórico | Cartão fixo em todos os dias | Perguntado uma vez no desafio e editável em qualquer dia. Mostra o que a família já escreveu em "O que vocês já tentaram". Guarda a rotina atual, se já tentaram mudar e, por estratégia, qual, quando, frequência, resultado e esforço. Cada edição preserva a versão anterior. |
+
+### 14.3 Servidor, prévia e TXT
+
+- **`AnaliseRotina::indicadores()`** calcula os quatro indicadores por noite e separa "calculado", "zero confirmado", "não sei", "não perguntado", "sem resposta", "não se aplica" e "revisar/conferir".
+- **Resumo da semana:** inclui a ajuda por episódio (com, sem e desconhecida), as voltas sem horário, os despertares longos sem E1 e o R1 por dia.
+- **Prévia (T16):**
+  - a frase dos despertares informa a ajuda por episódio quando ela foi registrada;
+  - as lacunas de R1 e E1 passam a ser calculadas;
+  - na semana do gabarito (registros antigos), a frase continua igual à da Fase 1.
+- **TXT e painel `/admin/desafios/{id}/analise-ia`:**
+  - seção C4, com o número de versões anteriores;
+  - indicadores por noite;
+  - linha de hipótese de pouca atividade "sem conclusão automática" (T13 e T16);
+  - em cada despertar: identificador, noite de origem, E1, ajuda, A3, E3 a E5 e o R1 do dia de origem (T8);
+  - estados de campo distintos (X6).
+- **Registros anteriores à Fase 2:** saem com **uma** marca por soneca e por noite ("registro anterior às perguntas …: não perguntadas"), em vez de repetir a marca campo a campo.
+- **Banco:** migração `2026_12_23_120000_add_historico_estrategias_to_challenges` (coluna `challenges.historico_estrategias`). Rota `PUT /desafio/{id}/estrategias`, protegida pelo `ClientOwnsChallenge`.
+
+### 14.4 Conferência feita (local)
+
+- **Indicadores (testados direto na função):**
+
+  | Teste | Caso | Resultado |
+  |---|---|---|
+  | T11 | Exemplo da página 6 | 40 / 20 / 2 / 30 |
+  | T12 | Sem embalo e sem trocas confirmados | 0 e 0 |
+  | T12 | "Não sei" | Sem zeros |
+  | T12 | 41 min ninando num ritual de 40 | "conferir" |
+  | T19 | Ajuda 23h50, sono 00h20 | 30 min |
+  | T19 | Início corrigido para 23h55 | 25 min |
+  | T19 | Ajuda antes do ritual | "revisar" |
+  | T20 | Ajuda e sono no mesmo minuto | 0 |
+  | T20 | Sem ajuda | "não se aplica" |
+  | A2 | Só o total | 3 |
+  | A2 | Um sentido só | Total não calculado |
+- **Diário no navegador (celular 420 px), um dia completo:**
+  - recusas com aviso, nesta ordem: sinal sem resposta, sinal sem horário, falta do início da ajuda, 41 min ninando num ritual de 40, despertar de 30 min sem E1, "sem ajuda" sem A3 e noite acompanhada sem dizer quem acompanhou;
+  - E1 aparece com 30 min e não aparece com 29;
+  - a edição do 3º despertar (de "sem volta" para 72 min) exigiu E1 e não alterou os outros dois;
+  - no E1, "Não lembro" desmarcou "Querendo brincar";
+  - o C4 foi salvo por AJAX;
+  - depois do envio, o rascunho foi apagado;
+  - nenhum erro de JS.
+- **TXT do dia gravado pela tela:**
+  - indicadores 40 / 20 / 2 / 30;
+  - ajuda por episódio 1 / 1 / 1 (T28);
+  - E1, A3, R1 do dia de origem e cobertura com trecho e quem acompanhou.
+- **Telas que leem o diário:** abrem com o dia novo e com um despertar sem horário de volta (T27):
+  - da família: visualização do dia, Passos 2 a 4, prévia e pré-análise;
+  - do painel: `/admin/desafios/meus/{id}` e `analise-ia`.
+- **Erros 500 encontrados nas telas de teste:** existem iguais na versão publicada (conferido rodando o commit `9bafd71` lado a lado). São dados locais incompletos ou rotas para telas inexistentes (`novo.passo1` e `novo.passo2`); não foram introduzidos.
+- **Sem regressão:** a semana do gabarito (Fase 1) segue igual, e outra família recebe 404, inclusive na rota nova do C4.
+- **Compatibilidade:** não há sintaxe exclusiva do PHP 8.
+
+### 14.5 Fica para a Fase 3
+
+- **E6:** efeito de cada tentativa e os cochilos.
+- **E7 / T10:** comparação entre episódios.
+- **Prévia T17 com o efeito da luz (R2):** hoje continua o texto neutro da Fase 1.
+- **Passo 2:** D1 a D4 (habilidade nova, separação, saúde e horário das telas).
+- **Correção de um dia já enviado** (complemento com versões, T32) e horário de preenchimento por evento (existe só nos despertares: `registradoEm` e `editadoEm`).
+- **T22:** aviso ao revisor de uma proposta que repete algo já tentado; os dados do C4 já estão no TXT.

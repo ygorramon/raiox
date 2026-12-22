@@ -775,6 +775,13 @@
         <!-- Botões da etapa atual, sempre à vista (preenchidos por d7AtualizarAcoes) -->
         <div id="d7-acoes" class="center-align" style="margin: 20px 0;"></div>
 
+        {{-- C4: perguntado uma vez no desafio; aparece em todos os dias para consulta e edição --}}
+        <div class="card-panel grey lighten-4" id="d7-c4-cartao" style="margin: 10px 0 20px;">
+            <strong>📋 O que vocês já fazem ou já tentaram para ajudar a criança a adormecer</strong>
+            <p id="d7-c4-resumo" style="margin: 6px 0;"></p>
+            <a class="btn-small teal modal-trigger" href="#modal-estrategias" onclick="d7AbrirEstrategias()" id="d7-c4-botao">Responder</a>
+        </div>
+
        <div id="container-finalizar-dia" class="hidden" style="margin: 30px 0; text-align: center;">
     <div class="card-panel green lighten-4">
         <h5>🎉 Dia Quase Concluído!</h5>
@@ -879,6 +886,9 @@
             </div>
         </div>
 
+        <div id="d7-soneca-sinal"></div>
+        <div id="d7-soneca-ajuda"></div>
+
         <div class="divider" style="margin: 20px 0;"></div>
         <h5>🌙 Como adormeceu</h5>
         <div id="d7-soneca-adormecer"></div>
@@ -914,9 +924,16 @@
 <div id="modal-ritual-noturno" class="modal">
     <div class="modal-content">
         <h4>Ritual Noturno</h4>
-        <p>Preencha as informações do ritual noturno:</p>
 
-        <div class="time-input-container">
+        <h5>🏃 Movimento do dia</h5>
+        <div id="d7-atividade"></div>
+        <div id="d7-alimentacao"></div>
+
+        <div class="divider" style="margin: 20px 0;"></div>
+        <h5>🌙 Início da noite</h5>
+        <div id="d7-noite-sinal"></div>
+
+        <div class="time-input-container" style="margin-top: 15px;">
             <label for="inicio-ritual">Horário de início do ritual</label>
             <input type="time" id="inicio-ritual" class="time-input">
         </div>
@@ -926,9 +943,13 @@
             <input type="time" id="sono-noturno" class="time-input">
         </div>
 
-        <h5 style="margin-top: 20px;">🌙 Como adormeceu à noite</h5>
+        <div id="d7-noite-ajuda"></div>
+        <div id="d7-ninando"></div>
+
+        <h5 style="margin-top: 20px;">😴 Como adormeceu à noite</h5>
         <div id="d7-noite-adormecer"></div>
         <div id="d7-noite-local"></div>
+        <div id="d7-trocas"></div>
     </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
@@ -972,14 +993,49 @@
             <div class="col s12 m6 time-input-container">
                 <label for="hora-dormiu-despertar">Horário que voltou a dormir</label>
                 <input type="time" id="hora-dormiu-despertar" class="time-input">
+                <p style="margin:4px 0"><label><input type="checkbox" class="filled-in" id="d7-desp-semfim"><span>Ainda não sei que horas voltou a dormir</span></label></p>
             </div>
         </div>
+        <p style="margin:0 0 6px"><label><input type="checkbox" class="filled-in" id="d7-desp-longo"><span>Foi um despertar longo</span></label></p>
+
+        <div id="d7-despertar-estado" class="hidden"></div>
+        <div class="d7-mais" id="d7-despertar-estado-link"><a onclick="d7MostrarEstadoDespertar(true, true)"><i class="material-icons tiny">add</i> Detalhar como a criança acordou (opcional)</a></div>
 
         <div id="d7-despertar-adormecer"></div>
+        <div id="d7-despertar-sozinha"></div>
+        <div id="d7-despertar-detalhes"></div>
     </div>
     <div class="modal-footer">
         <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
         <a href="#!" class="waves-effect waves-green btn teal" onclick="salvarDespertar()">Salvar Despertar</a>
+    </div>
+</div>
+
+<!-- C4: histórico de estratégias -->
+<div id="modal-estrategias" class="modal" style="max-height: 90%;">
+    <div class="modal-content">
+        <h4>O que vocês já fazem ou já tentaram?</h4>
+        <p class="d7-ajuda">Esta pergunta aparece uma vez no desafio. Vocês podem voltar e editar em qualquer dia.</p>
+        @if(!empty(optional($challenge)->prioridades['ja_tentaram']))
+            <div class="card-panel blue lighten-5"><strong>Vocês já contaram:</strong> {{ $challenge->prioridades['ja_tentaram'] }}<br><small>Aqui, pedimos só o que falta.</small></div>
+        @endif
+        <div class="d7-bloco grey lighten-4">
+            <h6>Hoje, o que vocês fazem para a criança adormecer?</h6>
+            <textarea id="d7-c4-atual" class="materialize-textarea" maxlength="1000" placeholder="Ex.: mama no peito, depois colo até dormir e passamos para o berço"></textarea>
+        </div>
+        <div class="d7-bloco grey lighten-4">
+            <h6>Vocês já tentaram mudar algo?</h6>
+            <div class="d7-opcoes">
+                <p><label><input type="radio" class="with-gap" name="d7-c4-mudou" value="sim"><span>Sim</span></label></p>
+                <p><label><input type="radio" class="with-gap" name="d7-c4-mudou" value="ainda_nao"><span>Ainda não tentamos mudar</span></label></p>
+            </div>
+            <div id="d7-c4-lista" class="hidden"></div>
+            <a id="d7-c4-add" class="btn-flat hidden" style="padding:0 6px"><i class="material-icons left">add</i>Outra estratégia</a>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <a href="#!" class="modal-close waves-effect waves-red btn-flat">Cancelar</a>
+        <a href="#!" class="waves-effect waves-green btn teal" onclick="d7SalvarEstrategias()">Salvar</a>
     </div>
 </div>
 
@@ -1001,12 +1057,29 @@
             <input type="hidden" name="tempoAcordadoEsperado" id="tempo-acordado">
 
             <div class="d7-bloco blue lighten-5">
-                <h6>Vocês acompanharam a noite?</h6>
+                <h6>Vocês acompanharam e anotaram a noite toda?</h6>
                 <div class="d7-opcoes">
                     <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="completa"><span>Sim, a noite toda</span></label></p>
                     <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="parcial"><span>Só parte da noite</span></label></p>
-                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="desconhecida"><span>Não sei</span></label></p>
+                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="nao_acompanhei"><span>Não acompanhei</span></label></p>
+                    <p><label><input type="radio" class="with-gap" name="d7-cobertura" value="nao_lembro"><span>Não lembro</span></label></p>
                 </div>
+                <div id="d7-cob-trecho" class="d7-sub hidden">
+                    <h6>Qual parte vocês acompanharam?</h6>
+                    <div class="d7-trecho">das <input type="time" id="d7-cob-de" class="time-input"> às <input type="time" id="d7-cob-ate" class="time-input"></div>
+                </div>
+                <div id="d7-cob-quem" class="d7-sub hidden">
+                    <h6>Quem acompanhou?</h6>
+                    <div class="d7-opcoes">
+                        <p><label><input type="radio" class="with-gap" name="d7-observador" value="mae"><span>Mãe</span></label></p>
+                        <p><label><input type="radio" class="with-gap" name="d7-observador" value="pai"><span>Pai</span></label></p>
+                        <p><label><input type="radio" class="with-gap" name="d7-observador" value="revezamento"><span>Revezamos</span></label></p>
+                        <p><label><input type="radio" class="with-gap" name="d7-observador" value="outra"><span>Outra pessoa</span></label></p>
+                    </div>
+                </div>
+                <h6 style="margin-top:10px">Na manhã seguinte (se já souber):</h6>
+                <div class="d7-trecho">Acordou de vez às <input type="time" id="d7-acordou-vez" class="time-input"></div>
+                <div class="d7-trecho">Saiu da cama às <input type="time" id="d7-saiu-cama" class="time-input"></div>
                 <div id="d7-sem-despertares" class="hidden" style="margin-top: 8px;">
                     <h6>Nenhum despertar foi registrado. O que aconteceu?</h6>
                     <div class="d7-opcoes">
@@ -1069,6 +1142,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
     
     @include('site.desafio._registro_d7')
+    @include('site.desafio._registro_d7_coleta')
 
     <script>
         // Rascunho do dia no navegador, separado por desafio e dia (um dia não herda dados de outro)
@@ -1230,6 +1304,9 @@ const tituloSoneca = sonecaAtual === 1 ? 'Primeira' :
     
     // Limpar campo de acordou e associações
     $('#hora-acordou').val('');
+    $('#hora-sentiu-sono').prop('disabled', false);
+    d7RenderSinal('d7-soneca-sinal', { campoHora: '#hora-sentiu-sono' });
+    d7RenderInicioAjuda('d7-soneca-ajuda');
     d7RenderAdormecer('d7-soneca-adormecer');
     d7RenderTransferencia('d7-soneca-local');
     d7RenderAcordar('d7-soneca-acordar');
@@ -1335,6 +1412,11 @@ function finalizarDiaCompleto(observacoes = '') {
         // Item 16: cobertura da noite; "nenhum observado" é diferente de resposta em branco
         noite: {
             cobertura: d7Valor('d7-cobertura'),
+            trecho: d7Valor('d7-cobertura') === 'parcial' && ($('#d7-cob-de').val() || $('#d7-cob-ate').val())
+                ? { de: $('#d7-cob-de').val() || null, ate: $('#d7-cob-ate').val() || null } : null,
+            observador: ['completa', 'parcial'].indexOf(d7Valor('d7-cobertura')) !== -1 ? d7Valor('d7-observador') : null,
+            acordouDeVez: $('#d7-acordou-vez').val() || null,
+            saiuDaCama: $('#d7-saiu-cama').val() || null,
             despertares: totalDespertares > 0 ? 'registrados' : d7Valor('d7-despertares')
         },
         // Item 17: dia fora do comum
@@ -1559,6 +1641,12 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
         $('#inicio-ritual').val(horaAtual);
         // Que horas adormeceu fica em branco: a mãe informa o horário real
         $('#sono-noturno').val('');
+        d7RenderAtividade('d7-atividade');
+        d7RenderAlimentacao('d7-alimentacao');
+        d7RenderSinal('d7-noite-sinal', { titulo: 'Antes do ritual, que sinal de sono vocês perceberam primeiro?' });
+        d7RenderInicioAjuda('d7-noite-ajuda');
+        d7RenderNinando('d7-ninando');
+        d7RenderTrocas('d7-trocas');
 
         // Abrir modal de ritual noturno
         setTimeout(function () {
@@ -1592,12 +1680,33 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
         d7Avisar('Por favor, preencha os horários do ritual noturno', $('#inicio-ritual, #sono-noturno').filter(function () { return !this.value; }));
         return;
     }
+    // Movimento do dia, sinal, início da ajuda e tempo ninando (na ordem da tela)
+    const atividade = d7ColetarAtividade('d7-atividade');
+    if (atividade.erro) { d7Avisar(atividade.erro, $('#d7-atividade .d7-bloco')); return; }
+    const sinalNoite = d7ColetarSinal('d7-noite-sinal');
+    if (sinalNoite.erro) { d7Avisar(sinalNoite.erro, $('#d7-noite-sinal .d7-bloco')); return; }
+    const ajudaNoite = d7ColetarInicioAjuda('d7-noite-ajuda');
+    if (ajudaNoite.erro) { d7Avisar(ajudaNoite.erro, $('#d7-noite-ajuda .d7-bloco')); return; }
+    if (ajudaNoite.hora) {
+        const ritualMin = calcularDuracao(inicioRitual, sonoNoturno);
+        const tentativaMin = calcularDuracao(ajudaNoite.hora, sonoNoturno);
+        if (tentativaMin > ritualMin && !confirm(`A primeira ajuda (${ajudaNoite.hora}) ficou fora do intervalo entre o início do ritual (${inicioRitual}) e o sono (${sonoNoturno}). Está correto?`)) {
+            d7Avisar('Confira o horário da primeira ajuda.', $('#d7-noite-ajuda .d7-ajuda-h'));
+            return;
+        }
+    }
+    const ninando = d7ColetarNinando('d7-ninando', inicioRitual, sonoNoturno);
+    if (ninando.erro) { d7Avisar(ninando.erro, $('#d7-ninando .d7-bloco')); return; }
+
     const adormecerNoite = d7ColetarAdormecer('d7-noite-adormecer');
     const localNoite = d7ColetarTransferencia('d7-noite-local');
     if (adormecerNoite.erro || localNoite.erro) {
         d7Avisar(adormecerNoite.erro || localNoite.erro, d7BlocoPendente(adormecerNoite.erro ? 'd7-noite-adormecer' : 'd7-noite-local'));
         return;
     }
+    const trocas = d7ColetarTrocas('d7-trocas');
+    if (trocas.erro) { d7Avisar(trocas.erro, $('#d7-trocas .d7-bloco')); return; }
+    [atividade, sinalNoite, ninando, trocas].forEach(x => { delete x.erro; });
     // Valor antigo de "Onde dormiu?", ainda lido pelos passos
     let localSono = 'outro';
     if (localNoite.continuouEm === 'Cama com os pais') {
@@ -1611,9 +1720,18 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
     
     // Salvar ritual noturno
     const ritualNoturno = {
+        id: d7NovoId('N'),
         inicioRitual,
         sonoNoturno,
         duracaoRitual,
+        atividade,
+        alimentacao: d7ColetarAlimentacao('d7-alimentacao'),
+        sinal: sinalNoite,
+        inicioTentativa: ajudaNoite.hora,
+        tentativaEstado: ajudaNoite.estado,
+        tentativaAproximada: ajudaNoite.aproximado,
+        ninando,
+        trocas,
         localSono,
         associacoes: Object.assign(d7Compat(adormecerNoite, localNoite), {
             tentativas: adormecerNoite.tentativas,
@@ -1716,67 +1834,7 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
     `);
     }
 
-function salvarDespertar() {
-    const horaAcordou = $('#hora-acordou-despertar').val();
-    const horaDormiu = $('#hora-dormiu-despertar').val();
-    
-    if (!horaAcordou || !horaDormiu) {
-        M.toast({html: 'Por favor, preencha os horários do despertar'});
-        return;
-    }
-    
-    // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
-    const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
-    if (adormecerDesp.erro) {
-        d7Avisar('Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).', d7BlocoPendente('d7-despertar-adormecer'));
-        return;
-    }
-    // Valor antigo, ainda lido pelas telas atuais
-    const formasVolta = adormecerDesp.desfecho.map(v => v === D7_SEM_AJUDA ? 'Sozinho' : v);
-    
-    // Calcular duração
-    const duracao = calcularDuracao(horaAcordou, horaDormiu);
-    
-    // CORREÇÃO: Usar historicoDespertares.length + 1 em vez de despertarAtual
-    const numeroDespertar = historicoDespertares.length + 1;
-    
-    // Salvar no histórico - CORRIGIDO
-    historicoDespertares.push({
-        numero: numeroDespertar, // ← CORREÇÃO AQUI
-        horaAcordou,
-        horaDormiu,
-        duracao,
-        formasVolta,
-        tentativas: adormecerDesp.tentativas,
-        desfecho: adormecerDesp.desfecho,
-        sucao: adormecerDesp.sucao,
-        timestamp: new Date().toLocaleTimeString('pt-BR')
-    });
-    
-    // ATUALIZAR O CONTADOR NO ACCORDION DO RITUAL
-    const ritualSalvo = d7Store.getItem('ritualNoturno');
-    if (ritualSalvo) {
-        $('#accordion-ritual .detalhe-item:contains("Despertares")').html(`
-            <strong>🌙 Despertares</strong>
-            ${historicoDespertares.length} registrado(s)
-        `);
-    }
-    
-    // Atualizar registro visual dos despertares
-    atualizarRegistroDespertares();
-    
-    // ATUALIZAR CONTADOR NOS BOTÕES
-    $('#contador-despertares').text(historicoDespertares.length);
-    
-    // Fechar modal
-    $('#modal-despertar').modal('close');
-    
-    M.toast({html: `Despertar ${numeroDespertar} salvo!`});
-    
-    // Salvar estado
-    salvarEstado();
-}
-        // Função para mostrar resumo final
+// salvarDespertar: definido mais abaixo (versão com edição)
         function mostrarResumoFinal() {
             let resumoHTML = `
                 <div class="card-panel teal lighten-2 white-text">
@@ -1876,8 +1934,18 @@ function analisarSonecaComAssociacoes() {
     const inicioSoneca = $('#inicio-soneca').val();
     const horaAcordou = $('#hora-acordou').val();
     
-    if (!horaSentiuSono || !inicioSoneca || !horaAcordou) {
-        d7Avisar('Por favor, preencha os três horários da soneca.', $('#hora-sentiu-sono, #inicio-soneca, #hora-acordou').filter(function () { return !this.value; }));
+    const sinalSoneca = d7ColetarSinal('d7-soneca-sinal');
+    if (sinalSoneca.erro) {
+        d7Avisar(sinalSoneca.erro, sinalSoneca.estado === 'percebi' ? $('#hora-sentiu-sono') : $('#d7-soneca-sinal .d7-bloco'));
+        return;
+    }
+    if (!inicioSoneca || !horaAcordou) {
+        d7Avisar('Por favor, preencha que horas a soneca começou e que horas acordou.', $('#inicio-soneca, #hora-acordou').filter(function () { return !this.value; }));
+        return;
+    }
+    const ajudaSoneca = d7ColetarInicioAjuda('d7-soneca-ajuda');
+    if (ajudaSoneca.erro) {
+        d7Avisar(ajudaSoneca.erro, $('#d7-soneca-ajuda .d7-bloco'));
         return;
     }
     
@@ -1899,8 +1967,9 @@ function analisarSonecaComAssociacoes() {
     
     // Calcular janelas
     const janelaSono = calcularDuracao(ultimoHorarioAcordou, inicioSoneca);
-    const janelaSinalSono = calcularDuracao(ultimoHorarioAcordou, horaSentiuSono);
-    const ritualSono = calcularDuracao(horaSentiuSono, inicioSoneca);
+    // Sem sinal registrado, os intervalos do sinal ficam sem valor (não são estimados)
+    const janelaSinalSono = horaSentiuSono ? calcularDuracao(ultimoHorarioAcordou, horaSentiuSono) : null;
+    const ritualSono = horaSentiuSono ? calcularDuracao(horaSentiuSono, inicioSoneca) : null;
     
     // Analisar
     const analiseJanela = analisarJanelaSono(janelaSono, janelaSinalSono, ritualSono);
@@ -1920,7 +1989,9 @@ function analisarSonecaComAssociacoes() {
         analiseDuracao,
         situacaoGeral,
         associacoes,
-        acordar
+        acordar,
+        sinal: sinalSoneca,
+        ajuda: ajudaSoneca
     };
     
     // Fechar modal de preenchimento
@@ -1994,10 +2065,10 @@ function mostrarResultadoAnaliseComAssociacoes(analiseJanela, analiseDuracao, si
             <div class="row">
                 <div class="col s12 m6">
                     <h6>📊 Análise da Janela</h6>
-                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono} min <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
-                    <p><strong>Do sinal ao sono:</strong> ${calcularDuracao(sentiuSono, inicio)} min <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
+                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono === null ? 'sem registro do sinal' : janelaSinalSono + ' min'} <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
+                    <p><strong>Do sinal ao sono:</strong> ${sentiuSono ? calcularDuracao(sentiuSono, inicio) + ' min' : 'sem registro do sinal'} <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
                     <p><strong>Janela até adormecer:</strong> ${janelaSono} min</p>
-                    <p><strong>Tempo de tentativa:</strong> Não informado</p>
+                    <p><strong>Tempo de tentativa:</strong> ${d7TextoTentativa(sonecaTemporaria && sonecaTemporaria.ajuda, inicio)}</p>
                     <p><strong>Status:</strong> ${analiseJanela.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseJanela.recomendacao}</p>
                 </div>
@@ -2130,7 +2201,9 @@ function finalizarAnaliseSoneca() {
         analiseDuracao,
         situacaoGeral,
         associacoes,
-        acordar
+        acordar,
+        sinal,
+        ajuda
     } = sonecaTemporaria;
 
     const extras = d7ColetarExtras('d7-soneca-extras');
@@ -2140,9 +2213,15 @@ function finalizarAnaliseSoneca() {
     const terminoFinal = acordar.fimDefinitivo || horaAcordou;
     
     // Registrar no histórico
+    delete sinal.erro;
     historicoSonecas.push({
+        id: d7NovoId('S'),
         numero: historicoSonecas.length + 1,
         sentiuSono: horaSentiuSono,
+        sinal: sinal,
+        inicioTentativa: ajuda.hora,
+        tentativaEstado: ajuda.estado,
+        tentativaAproximada: ajuda.aproximado,
         inicio: inicioSoneca,
         termino: terminoFinal,
         primeiroDespertar: horaAcordou,
@@ -2191,6 +2270,14 @@ function finalizarAnaliseSoneca() {
 let sonecaTemporaria = null;
 // Função para analisar a janela de sono
 function analisarJanelaSono(janela, janelaSinalSono,ritualSono) {
+    if (janelaSinalSono === null || janelaSinalSono === undefined) {
+        return {
+            status: 'sem_sinal',
+            mensagem: 'Primeiro sinal de sono não registrado nesta soneca',
+            codigo: '0',
+            recomendacao: 'Nas próximas sonecas, observem qual sinal aparece primeiro (bocejo, olhar parado, esfregar os olhos...) e anotem o horário, mesmo que aproximado.'
+        };
+    }
     if (janela <= parametrosJanelaSono.maxima && janelaSinalSono <= parametrosJanelaSinalSono.maxima && ritualSono <= REF_D7.sinalAoSonoMax ) {
         return {
             status: 'ideal',
@@ -2234,6 +2321,11 @@ function analisarJanelaSono(janela, janelaSinalSono,ritualSono) {
 // Função para analisar a duração da soneca
 function analisarDuracaoSoneca(duracao, janelaSono, janelaSinalSono,ritualSono) {
      const analiseJanela = analisarJanelaSono(janelaSono,janelaSinalSono,ritualSono);
+    if (analiseJanela.codigo === '0') {
+        return duracao >= parametrosDuracaoSoneca.curta
+            ? { status: 'Reparadora', mensagem: 'Soneca de duração adequada', codigo: '2.1', recomendacao: 'Duração boa para esta soneca' }
+            : { status: 'Curta', mensagem: 'Soneca curta', codigo: '2.2', recomendacao: 'Duração curta para esta soneca' };
+    }
     if (duracao >= parametrosDuracaoSoneca.curta) {
         return   {
             status: 'Reparadora',
@@ -2442,10 +2534,10 @@ function mostrarResultadoAnalise(analiseJanela, analiseDuracao, situacaoGeral, s
             <div class="row">
                 <div class="col s12 m6">
                     <h6>📊 Análise da Janela</h6>
-                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono} min <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
-                    <p><strong>Do sinal ao sono:</strong> ${calcularDuracao(sentiuSono, inicio)} min <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
+                    <p><strong>Do despertar ao primeiro sinal:</strong> ${janelaSinalSono === null ? 'sem registro do sinal' : janelaSinalSono + ' min'} <small>(referência ${REF_D7.sinalMin} a ${REF_D7.sinalMax} min)</small></p>
+                    <p><strong>Do sinal ao sono:</strong> ${sentiuSono ? calcularDuracao(sentiuSono, inicio) + ' min' : 'sem registro do sinal'} <small>(referência até ${REF_D7.sinalAoSonoMax} min)</small></p>
                     <p><strong>Janela até adormecer:</strong> ${janelaSono} min</p>
-                    <p><strong>Tempo de tentativa:</strong> Não informado</p>
+                    <p><strong>Tempo de tentativa:</strong> ${d7TextoTentativa(sonecaTemporaria && sonecaTemporaria.ajuda, inicio)}</p>
                     <p><strong>Status:</strong> ${analiseJanela.mensagem}</p>
                     <p><strong>Recomendação:</strong><br>${analiseJanela.recomendacao}</p>
                 </div>
@@ -4831,7 +4923,7 @@ function verRecomendacoesDespertar(index) {
     let recomendacoesHTML = `
         <div class="card-panel teal lighten-4">
             <h5>💡 Recomendações - ${despertar.numero}º Despertar</h5>
-            <p><strong>Horário:</strong> ${despertar.horaAcordou} - ${despertar.horaDormiu} (${despertar.duracao} min)</p>
+            <p><strong>Horário:</strong> ${despertar.horaAcordou} - ${despertar.horaDormiu || "volta não informada"}${despertar.duracao === null || despertar.duracao === undefined ? "" : " (" + despertar.duracao + " min)"}</p>
             <p><strong>Formas de voltar:</strong> ${despertar.formasVolta.join(', ')}</p>
         </div>
     `;
@@ -5333,77 +5425,162 @@ function carregarRespostasAccordion(indexSoneca) {
             return respostasHTML;
         }
 
-function abrirModalDespertar() {
-    // Preencher com horário atual
+// index: posição do despertar a editar; sem index, registra um novo
+let d7DespertarEditando = null;
+
+function abrirModalDespertar(index) {
+    const editando = typeof index === 'number' && historicoDespertares[index];
+    d7DespertarEditando = editando ? index : null;
+    const d = editando ? historicoDespertares[index] : null;
+
     const agora = new Date();
-    const horas = agora.getHours().toString().padStart(2, '0');
-    const minutos = agora.getMinutes().toString().padStart(2, '0');
-    const horaAtual = `${horas}:${minutos}`;
-    
-    $('#hora-acordou-despertar').val(horaAtual);
-    $('#hora-dormiu-despertar').val(horaAtual);
-    
-    // Limpar checkboxes
+    const horaAtual = `${agora.getHours().toString().padStart(2, '0')}:${agora.getMinutes().toString().padStart(2, '0')}`;
+
     d7RenderAdormecer('d7-despertar-adormecer', D7_OPCOES_DESPERTAR);
-    
-    // Atualizar título com o próximo número
-    const proximoNumero = historicoDespertares.length + 1;
-    $('#titulo-despertar').text(`Registrar ${proximoNumero}º Despertar`);
-    
+    d7RenderSozinha('d7-despertar-sozinha');
+    d7RenderEstado('d7-despertar-estado');
+    d7RenderDetalhes('d7-despertar-detalhes');
+    d7EstadoManual = false;
+    d7MostrarEstadoDespertar(false);
+
+    $('#hora-acordou-despertar').val(d ? d.horaAcordou : horaAtual);
+    $('#d7-desp-semfim').prop('checked', !!(d && d.fimDesconhecido));
+    $('#hora-dormiu-despertar').val(d ? (d.horaDormiu || '') : horaAtual).prop('disabled', !!(d && d.fimDesconhecido));
+    $('#d7-desp-longo').prop('checked', !!(d && d.longo));
+
+    if (d) {
+        d7PreencherAdormecer('d7-despertar-adormecer', d.tentativas, d.desfecho, d.sucao);
+        d7PreencherEstado('d7-despertar-estado', d.estado);
+        if (d.sozinha) d7MarcarRadio('d7-despertar-sozinha-soz', d.sozinha);
+        d7PreencherDetalhes('d7-despertar-detalhes', d);
+    }
+    d7AtualizarDespertarCondicional(d && d.estado && (d.estado.opcoes || []).length);
+
+    $('#titulo-despertar').text(d ? `Editar ${d.numero}º despertar` : `Registrar ${historicoDespertares.length + 1}º despertar`);
     $('#modal-despertar').modal('open');
 }
 
-// Função para salvar despertar
+// E1 abre sozinho a partir de 30 min ou quando marcado como longo; nos breves, só se a família quiser detalhar
+function d7DespertarDuracao() {
+    const a = $('#hora-acordou-despertar').val();
+    const b = $('#hora-dormiu-despertar').val();
+    if (!a || !b || $('#d7-desp-semfim').is(':checked')) return null;
+    return calcularDuracao(a, b);
+}
+
+function d7EstadoObrigatorio() {
+    const dur = d7DespertarDuracao();
+    return $('#d7-desp-longo').is(':checked') || (dur !== null && dur >= 30);
+}
+
+// Aberto pela família no link "Detalhar"; nos demais casos, segue a duração atual
+let d7EstadoManual = false;
+
+function d7MostrarEstadoDespertar(mostrar, manual) {
+    if (manual) d7EstadoManual = true;
+    $('#d7-despertar-estado').toggleClass('hidden', !mostrar);
+    $('#d7-despertar-estado-link').toggleClass('hidden', mostrar);
+}
+
+function d7AtualizarDespertarCondicional(jaDetalhado) {
+    if (jaDetalhado) d7EstadoManual = true;
+    const obrigatorio = d7EstadoObrigatorio();
+    d7MostrarEstadoDespertar(obrigatorio || d7EstadoManual || $('#d7-desp-semfim').is(':checked'));
+    const semAjuda = $('#d7-despertar-adormecer .d7-desf:checked').map(function () { return $(this).data('v'); }).get().indexOf(D7_SEM_AJUDA) !== -1;
+    $('#d7-despertar-sozinha').toggleClass('hidden', !semAjuda);
+    if (!semAjuda) $('#d7-despertar-sozinha input').prop('checked', false);
+}
+
+$(function () {
+    $(document).on('change input', '#hora-acordou-despertar, #hora-dormiu-despertar, #d7-desp-longo', function () { d7AtualizarDespertarCondicional(false); });
+    $(document).on('change', '#d7-desp-semfim', function () {
+        $('#hora-dormiu-despertar').prop('disabled', this.checked);
+        if (this.checked) $('#hora-dormiu-despertar').val('');
+        d7AtualizarDespertarCondicional(false);
+    });
+    $(document).on('change', '#d7-despertar-adormecer .d7-desf', function () { d7AtualizarDespertarCondicional(false); });
+});
+
 function salvarDespertar() {
     const horaAcordou = $('#hora-acordou-despertar').val();
-    const horaDormiu = $('#hora-dormiu-despertar').val();
-    
-    if (!horaAcordou || !horaDormiu) {
-        M.toast({html: 'Por favor, preencha os horários do despertar'});
+    const semFim = $('#d7-desp-semfim').is(':checked');
+    const horaDormiu = semFim ? null : $('#hora-dormiu-despertar').val();
+
+    if (!horaAcordou || (!horaDormiu && !semFim)) {
+        d7Avisar('Informe que horas acordou e que horas voltou a dormir (ou marque que ainda não sabe).',
+            $('#hora-acordou-despertar, #hora-dormiu-despertar').filter(function () { return !this.value; }));
         return;
     }
-    
+    const duracao = horaDormiu ? calcularDuracao(horaAcordou, horaDormiu) : null;
+    if (duracao === 0) {
+        d7Avisar('O horário em que voltou a dormir precisa ser depois do horário em que acordou.', $('#hora-dormiu-despertar'));
+        return;
+    }
+
+    const estado = d7ColetarEstado('d7-despertar-estado');
+    if (d7EstadoObrigatorio() && !estado.opcoes.length) {
+        d7Avisar('Conte como a criança estava assim que acordou (pode ser “Não sei”, “Não observei” ou “Não lembro”).', $('#d7-despertar-estado .d7-bloco'));
+        return;
+    }
+
     // O que tentaram (em ordem) e o que acontecia quando voltou a dormir
     const adormecerDesp = d7ColetarAdormecer('d7-despertar-adormecer');
     if (adormecerDesp.erro) {
-        d7Avisar('Marque o que estava acontecendo quando o bebê voltou a dormir (ou “Não sei”).', d7BlocoPendente('d7-despertar-adormecer'));
+        d7Avisar('Marque o que estava acontecendo quando a criança voltou a dormir (ou “Não sei”).', d7BlocoPendente('d7-despertar-adormecer'));
+        return;
+    }
+    const semAjuda = adormecerDesp.desfecho.indexOf(D7_SEM_AJUDA) !== -1;
+    const sozinha = semAjuda ? d7Valor('d7-despertar-sozinha-soz') : null;
+    if (semAjuda && !sozinha) {
+        d7Avisar('Conte se alguém estava junto quando voltou a dormir sem ajuda (ou “Não sei”).', $('#d7-despertar-sozinha .d7-bloco'));
         return;
     }
     // Valor antigo, ainda lido pelas telas atuais
     const formasVolta = adormecerDesp.desfecho.map(v => v === D7_SEM_AJUDA ? 'Sozinho' : v);
-    
-    // Calcular duração
-    const duracao = calcularDuracao(horaAcordou, horaDormiu);
-    
-    // CORREÇÃO: Usar o número correto do despertar
-    const numeroDespertar = historicoDespertares.length + 1;
-    
-    // Salvar no histórico
-    historicoDespertares.push({
-        numero: numeroDespertar,
+    const detalhes = d7ColetarDetalhes('d7-despertar-detalhes');
+
+    const editando = d7DespertarEditando !== null && historicoDespertares[d7DespertarEditando];
+    const anterior = editando ? historicoDespertares[d7DespertarEditando] : null;
+    const registro = {
+        id: anterior && anterior.id ? anterior.id : d7NovoId('E'),
+        numero: anterior ? anterior.numero : historicoDespertares.length + 1,
         horaAcordou,
         horaDormiu,
+        fimDesconhecido: semFim,
         duracao,
+        longo: $('#d7-desp-longo').is(':checked'),
+        estado: estado.opcoes.length ? estado : null,
         formasVolta,
         tentativas: adormecerDesp.tentativas,
         desfecho: adormecerDesp.desfecho,
         sucao: adormecerDesp.sucao,
-        timestamp: new Date().toLocaleTimeString('pt-BR')
-    });
-    
-    console.log('Despertar salvo:', historicoDespertares); // Debug
-    
-    // Fechar modal
+        sozinha,
+        fome: detalhes.fome,
+        temperatura: detalhes.temperatura,
+        ambiente: detalhes.ambiente,
+        registradoEm: anterior ? (anterior.registradoEm || null) : new Date().toISOString(),
+        editadoEm: anterior ? new Date().toISOString() : null,
+        timestamp: anterior ? anterior.timestamp : new Date().toLocaleTimeString('pt-BR')
+    };
+
+    if (editando) {
+        historicoDespertares[d7DespertarEditando] = registro;
+    } else {
+        historicoDespertares.push(registro);
+    }
+    d7DespertarEditando = null;
+
     $('#modal-despertar').modal('close');
-    
-    // Limpar formulário
     $('#hora-acordou-despertar').val('');
-    $('#hora-dormiu-despertar').val('');
-    d7RenderAdormecer('d7-despertar-adormecer', D7_OPCOES_DESPERTAR);
-    
-    M.toast({html: `Despertar ${numeroDespertar} salvo com sucesso!`});
-    
-    // Salvar estado e atualizar visual
+    $('#hora-dormiu-despertar').val('').prop('disabled', false);
+    $('#d7-desp-semfim, #d7-desp-longo').prop('checked', false);
+
+    M.toast({html: editando ? `Despertar ${registro.numero} atualizado!` : `Despertar ${registro.numero} salvo!`});
+
+    if (d7Store.getItem('ritualNoturno')) {
+        $('#accordion-ritual .detalhe-item:contains("Despertares")').html(`<strong>🌙 Despertares</strong> ${historicoDespertares.length} registrado(s)`);
+    }
+    $('#contador-despertares').text(historicoDespertares.length);
     salvarEstado();
     atualizarRegistroVisual();
 }
@@ -5413,10 +5590,16 @@ function atualizarRegistroDespertares() {
     
     // MOSTRAR APENAS DESPERTARES EXISTENTES
     historicoDespertares.forEach((despertar, index) => {
-        const formasTexto = despertar.formasVolta.join(', ');
-        const statusClasse = despertar.duracao <= 30 ? 'adequado' : 'atencao';
-        const statusTexto = despertar.duracao <= 30 ? 'Rápido' : 'Demorado';
-        const statusLabel = despertar.duracao <= 30 ? 'status-adequado' : 'status-atencao';
+        const formasTexto = (despertar.formasVolta || []).join(', ');
+        const semFim = despertar.duracao === null || despertar.duracao === undefined;
+        const statusClasse = semFim ? 'atencao' : 'adequado';
+        const statusTexto = semFim ? 'Falta a volta' : `${despertar.duracao} min`;
+        const statusLabel = semFim ? 'status-atencao' : 'status-adequado';
+        const volta = despertar.horaDormiu || 'não informado';
+        const duracaoTexto = semFim ? 'não calculado (falta o horário de volta)' : `${despertar.duracao} minutos`;
+        const estadoTexto = despertar.estado && despertar.estado.opcoes && despertar.estado.opcoes.length
+            ? despertar.estado.opcoes.map(o => o === 'Outra' && despertar.estado.outro ? despertar.estado.outro : o).join(', ') : 'não detalhado';
+        const sozinhaTexto = { ausencia: 'ninguém chegou perto', presenca: 'alguém ao lado, sem contato', voz: 'só a voz', toque: 'alguém tocou', nao_sei: 'não sabe' }[despertar.sozinha] || '';
         
         $('#registro-despertares').append(`
             <div class="accordion ${statusClasse}" id="accordion-despertar-${despertar.numero}">
@@ -5425,7 +5608,7 @@ function atualizarRegistroDespertares() {
                        🌙
                         <div class="rotina-info" style="margin-left: 15px;">
                             <strong>${despertar.numero}º despertar:</strong>
-                            <span class="rotina-detalhe">${despertar.horaAcordou} - ${despertar.horaDormiu} (${despertar.duracao} min)</span>
+                            <span class="rotina-detalhe">${despertar.horaAcordou} - ${volta}${semFim ? '' : ` (${despertar.duracao} min)`}</span>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center;">
@@ -5442,30 +5625,35 @@ function atualizarRegistroDespertares() {
                             </div>
                             <div class="detalhe-item">
                                 <strong>😴 Voltou a dormir</strong>
-                                ${despertar.horaDormiu}
+                                ${volta}
                             </div>
                             <div class="detalhe-item">
                                 <strong>⏱️ Tempo acordado</strong>
-                                ${despertar.duracao} minutos
+                                ${duracaoTexto}
+                            </div>
+                            <div class="detalhe-item">
+                                <strong>👀 Como estava ao acordar</strong>
+                                ${d7Esc(estadoTexto)}
                             </div>
                             <div class="detalhe-item">
                                 <strong>🔄 Como voltou</strong>
-                                ${formasTexto}
-                            </div>
-                            <div class="detalhe-item">
-                                <strong>🎯 Status</strong>
-                                ${statusTexto}
+                                ${d7Esc(formasTexto)}${sozinhaTexto ? ' (' + sozinhaTexto + ')' : ''}
                             </div>
                         </div>
                         
                         <!-- Botões para ver detalhes -->
                         <div class="row center-align" style="margin: 20px 0;">
-                            <div class="col s12 m6">
+                            <div class="col s12 m4">
                                 <a class="waves-effect waves-light btn blue" onclick="verRecomendacoesDespertar(${index})">
                                     <i class="material-icons left">lightbulb_outline</i>Recomendações
                                 </a>
                             </div>
-                            <div class="col s12 m6">
+                            <div class="col s12 m4">
+                                <a class="waves-effect waves-light btn teal" onclick="abrirModalDespertar(${index})">
+                                    <i class="material-icons left">edit</i>Editar
+                                </a>
+                            </div>
+                            <div class="col s12 m4">
                                 <a class="waves-effect waves-light btn red" onclick="excluirDespertar(${index})">
                                     <i class="material-icons left">delete</i>Excluir
                                 </a>
@@ -5550,13 +5738,13 @@ function atualizarRegistroDespertares() {
 function gerarRecomendacaoDespertar(despertar) {
     let recomendacoes = [];
     
-    if (despertar.duracao <= 30) {
-        recomendacoes.push('• ⏱️ <strong>Despertar rápido:</strong> Bom tempo para voltar a dormir');
+    if (despertar.duracao === null || despertar.duracao === undefined) {
+        recomendacoes.push('• ⏱️ <strong>Horário de volta:</strong> quando souber, edite o despertar e informe que horas voltou a dormir');
     } else {
-        recomendacoes.push('• ⏱️ <strong>Despertar longo:</strong> Tente reduzir o tempo acordado');
+        recomendacoes.push(`• ⏱️ <strong>Tempo acordado:</strong> ${despertar.duracao} minutos`);
     }
     
-    if (despertar.formasVolta.includes('Sozinho')) {
+    if ((despertar.formasVolta || []).includes('Sozinho')) {
         recomendacoes.push('• ✅ <strong>Voltou sozinho:</strong> Excelente autonomia do sono');
     } else {
         if (despertar.formasVolta.includes('Mamando')) {
@@ -5583,12 +5771,14 @@ function verRecomendacoesDespertar(index) {
     let recomendacoesHTML = `
         <div class="card-panel teal lighten-4">
             <h5>💡 Recomendações - ${despertar.numero}º Despertar</h5>
-            <p><strong>Horário:</strong> ${despertar.horaAcordou} - ${despertar.horaDormiu} (${despertar.duracao} min)</p>
+            <p><strong>Horário:</strong> ${despertar.horaAcordou} - ${despertar.horaDormiu || "volta não informada"}${despertar.duracao === null || despertar.duracao === undefined ? "" : " (" + despertar.duracao + " min)"}</p>
             <p><strong>Formas de voltar:</strong> ${despertar.formasVolta.join(', ')}</p>
         </div>
     `;
     
-    if (despertar.duracao <= 30) {
+    if (despertar.duracao === null || despertar.duracao === undefined) {
+        recomendacoesHTML += '';
+    } else if (despertar.duracao <= 30) {
         recomendacoesHTML += `
             <div class="card-panel green lighten-4">
                 <h6>✅ Despertar Rápido</h6>
@@ -5972,6 +6162,10 @@ function confirmarFinalizarDia() {
     
     if (!d7Valor('d7-cobertura')) {
         M.toast({html: 'Conte se vocês acompanharam a noite.'});
+        return;
+    }
+    if (['completa', 'parcial'].indexOf(d7Valor('d7-cobertura')) !== -1 && !d7Valor('d7-observador')) {
+        d7Avisar('Conte quem acompanhou a noite.', $('#d7-cob-quem'));
         return;
     }
     if (historicoDespertares.length === 0 && !d7Valor('d7-despertares')) {

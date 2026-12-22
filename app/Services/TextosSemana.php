@@ -150,7 +150,40 @@ class TextosSemana
             $texto .= ' Em ' . $d->semDuracao . ', a duração não foi registrada.';
         }
 
-        return $texto . ' Vamos observar também quantas vezes vocês precisaram ajudar. Faltou saber quanto a criança se movimentou durante o dia e como acordou em cada despertar.';
+        // Ajuda por episódio, quando registrada (sem atribuir causa)
+        if ($d->comDesfecho) {
+            $partes = [];
+            if ($d->comAjuda) {
+                $partes[] = 'em ' . $d->comAjuda . ' vocês ajudaram';
+            }
+            if ($d->semAjuda) {
+                $partes[] = 'em ' . $d->semAjuda . ' voltou a dormir sem ajuda';
+            }
+            if ($d->ajudaDesconhecida) {
+                $partes[] = 'em ' . $d->ajudaDesconhecida . ' não se sabe';
+            }
+            $texto .= ' Sobre a ajuda: ' . self::juntar($partes) . '.';
+        } else {
+            $texto .= ' Vamos observar também quantas vezes vocês precisaram ajudar.';
+        }
+
+        // Lacunas de R1 (movimento do dia) e E1 (como acordou nos despertares longos)
+        $a = $r->atividade;
+        $faltas = [];
+        if ($a->diasSemRegistro) {
+            $faltas[] = $a->diasComRegistro || $a->diasNaoSabe
+                ? 'quanto a criança se movimentou em ' . $a->diasSemRegistro . ' ' . self::plural($a->diasSemRegistro, 'dia', 'dias')
+                : 'quanto a criança se movimentou durante o dia';
+        }
+        if ($d->longosSemEstado) {
+            $faltas[] = $d->comEstado ? 'como acordou em ' . $d->longosSemEstado . ' ' . self::plural($d->longosSemEstado, 'despertar longo', 'despertares longos')
+                : 'como acordou em cada despertar';
+        }
+        if ($faltas) {
+            $texto .= ' Faltou saber ' . self::juntar($faltas) . '.';
+        }
+
+        return $texto;
     }
 
     public static function cobertura($r)

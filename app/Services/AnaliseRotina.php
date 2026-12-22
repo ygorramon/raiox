@@ -50,6 +50,7 @@ class AnaliseRotina
             $inicio = self::hora($s['inicio'] ?? null);
             $fim = self::hora($s['termino'] ?? null);
             $tentativa = self::hora($s['inicioTentativa'] ?? null);
+            $tentativaEstado = $s['tentativaEstado'] ?? null;
 
             $ateSinal = ReferenciaSono::minutos($acordou, $sinal);
             $sinalAoSono = ReferenciaSono::minutos($sinal, $inicio);
@@ -69,7 +70,13 @@ class AnaliseRotina
             $assoc = isset($s['associacoes']) && is_array($s['associacoes']) ? $s['associacoes'] : [];
 
             $lista[] = (object) [
+                'id' => $s['id'] ?? null,
                 'numero' => $i + 1,
+                // S1 e S2 (Fase 2); ausentes nos registros anteriores
+                'sinalInfo' => isset($s['sinal']) && is_array($s['sinal']) ? $s['sinal'] : null,
+                'tentativaEstado' => $tentativaEstado,
+                'tentativaAproximada' => !empty($s['tentativaAproximada']),
+                'tentativaStatus' => self::statusTentativa(array_key_exists('tentativaEstado', $s), $tentativaEstado, $tentativa, $inicio, null),
                 'acordou' => $acordou,
                 'sinal' => $sinal,
                 'tentativa' => $tentativa,
@@ -112,9 +119,19 @@ class AnaliseRotina
             $inicioRitual = self::hora($ritual['inicioRitual'] ?? null);
             $sono = self::hora($ritual['sonoNoturno'] ?? null);
             $noite = (object) [
+                'id' => $ritual['id'] ?? null,
                 'acordou' => $acordou,
                 'inicioRitual' => $inicioRitual,
                 'sono' => $sono,
+                // R1, E2, S1, S2, R4 e A2 (Fase 2); null quando o registro é anterior à pergunta
+                'atividade' => self::bloco($ritual, 'atividade'),
+                'alimentacao' => self::bloco($ritual, 'alimentacao'),
+                'sinalInfo' => self::bloco($ritual, 'sinal'),
+                'inicioTentativa' => self::hora($ritual['inicioTentativa'] ?? null),
+                'tentativaEstado' => $ritual['tentativaEstado'] ?? null,
+                'ninando' => self::bloco($ritual, 'ninando'),
+                'trocas' => self::bloco($ritual, 'trocas'),
+                'indicadores' => self::indicadores($ritual, $inicioRitual, $sono),
                 'janela' => ReferenciaSono::minutos($acordou, $sono),
                 'duracaoRitual' => ReferenciaSono::minutos($inicioRitual, $sono),
                 'local' => $ritual['localSono'] ?? null,
@@ -131,14 +148,28 @@ class AnaliseRotina
         foreach (array_values(is_array($despertares) ? $despertares : []) as $i => $d) {
             $a = self::hora($d['horaAcordou'] ?? null);
             $b = self::hora($d['horaDormiu'] ?? null);
+            $desfecho = $d['desfecho'] ?? null;
+            $duracaoDesp = ReferenciaSono::minutos($a, $b);
             $listaDespertares[] = (object) [
+                'id' => $d['id'] ?? null,
                 'numero' => $i + 1,
                 'acordou' => $a,
                 'dormiu' => $b,
-                'duracao' => ReferenciaSono::minutos($a, $b),
+                'duracao' => $duracaoDesp,
+                'fimDesconhecido' => !empty($d['fimDesconhecido']),
+                'longo' => !empty($d['longo']),
                 'formasVolta' => $d['formasVolta'] ?? [],
                 'tentativas' => $d['tentativas'] ?? null,
-                'desfecho' => $d['desfecho'] ?? null,
+                'desfecho' => $desfecho,
+                'ajuda' => self::categoriaAjuda($desfecho ?? ($d['formasVolta'] ?? null)),
+                // E1, A3 e E3–E5 (Fase 2)
+                'estadoPerguntado' => array_key_exists('estado', $d),
+                'estado' => isset($d['estado']) && is_array($d['estado']) ? $d['estado'] : null,
+                'sozinha' => $d['sozinha'] ?? null,
+                'fome' => $d['fome'] ?? null,
+                'temperatura' => $d['temperatura'] ?? null,
+                'ambiente' => $d['ambiente'] ?? null,
+                'pedeEstado' => !empty($d['longo']) || !empty($d['fimDesconhecido']) || ($duracaoDesp !== null && $duracaoDesp >= 30),
             ];
         }
 
@@ -163,6 +194,11 @@ class AnaliseRotina
             'observacoes' => $rotina->observacoes,
             // Item 16: "completa", "parcial", "desconhecida" ou null (registro antigo)
             'coberturaNoite' => $resumo['noite']['cobertura'] ?? null,
+            // C2 (Fase 2): trecho acompanhado, quem acompanhou e a manhã seguinte
+            'coberturaTrecho' => $resumo['noite']['trecho'] ?? null,
+            'observador' => $resumo['noite']['observador'] ?? null,
+            'acordouDeVez' => self::hora($resumo['noite']['acordouDeVez'] ?? null),
+            'saiuDaCama' => self::hora($resumo['noite']['saiuDaCama'] ?? null),
             // "registrados", "nenhum_observado", "nao_registrados", "nao_sei" ou null (sem resposta)
             'despertaresInfo' => $resumo['noite']['despertares'] ?? ($listaDespertares ? 'registrados' : null),
             // Item 17: dia fora do comum
@@ -193,6 +229,7 @@ class AnaliseRotina
             } elseif (!$proximo && $d->day == 7) {
                 $fim = self::hora($challenge->manha_final);
             }
+            $fim = $fim ?: $d->acordouDeVez;
             $d->noite->fim = $fim;
             $d->noite->duracao = ReferenciaSono::minutos($d->noite->sono, $fim);
             if ($d->noite->duracao !== null) {
@@ -202,7 +239,7 @@ class AnaliseRotina
                 $d->noite->sonoEfetivo = max(0, $d->noite->duracao - $acordado);
             }
             $d->noite->incompleta = $d->noite->duracao === null
-                || in_array($d->coberturaNoite, ['parcial', 'desconhecida'], true);
+                || in_array($d->coberturaNoite, ['parcial', 'desconhecida', 'nao_acompanhei', 'nao_lembro'], true);
         }
 
         $sonecas = [];
@@ -373,6 +410,40 @@ class AnaliseRotina
             'longos' => count(array_filter($duracoes, function ($v) { return $v >= 30; })),
             'noitesSemRegistro' => count(array_filter($porNoite, function ($n) { return $n->qtd === 0; })),
         ];
+        // T28: ajuda por episódio; T27/E1: volta sem horário e despertares longos sem o estado ao acordar
+        $episodios = [];
+        foreach ($dias as $d) {
+            $episodios = array_merge($episodios, $d->despertares);
+        }
+        $despertares['comAjuda'] = count(array_filter($episodios, function ($x) { return $x->ajuda === 'com_ajuda'; }));
+        $despertares['semAjuda'] = count(array_filter($episodios, function ($x) { return $x->ajuda === 'sem_ajuda'; }));
+        $despertares['ajudaDesconhecida'] = count(array_filter($episodios, function ($x) { return $x->ajuda === 'desconhecida'; }));
+        $despertares['comDesfecho'] = count(array_filter($episodios, function ($x) { return $x->desfecho !== null; }));
+        $despertares['semFim'] = count(array_filter($episodios, function ($x) { return $x->fimDesconhecido; }));
+        $despertares['pedemEstado'] = count(array_filter($episodios, function ($x) { return $x->pedeEstado; }));
+        $despertares['longosSemEstado'] = count(array_filter($episodios, function ($x) { return $x->pedeEstado && !$x->estado; }));
+        $despertares['comEstado'] = count(array_filter($episodios, function ($x) { return (bool) $x->estado; }));
+        $despertares['querendoBrincar'] = count(array_filter($episodios, function ($x) {
+            return $x->estado && in_array('Querendo brincar', $x->estado['opcoes'] ?? [], true);
+        }));
+
+        // R1: movimento do dia (um por dia, junto do ritual)
+        $comAtividade = array_filter($dias, function ($d) { return $d->noite && $d->noite->atividade; });
+        $atividade = [
+            'diasComRegistro' => count(array_filter($comAtividade, function ($d) { return isset($d->noite->atividade['minutos']) && $d->noite->atividade['minutos'] !== null; })),
+            'diasNaoSabe' => count(array_filter($comAtividade, function ($d) { return ($d->noite->atividade['medida'] ?? null) === 'nao_sei'; })),
+            'diasSemRegistro' => count($dias) - count($comAtividade),
+            'igualOuMais' => count(array_filter($comAtividade, function ($d) { return in_array($d->noite->atividade['habitual'] ?? null, ['igual', 'mais'], true); })),
+            'menos' => count(array_filter($comAtividade, function ($d) { return ($d->noite->atividade['habitual'] ?? null) === 'menos'; })),
+        ];
+
+        // Quatro indicadores, um por noite, na ordem dos dias
+        $indicadores = [];
+        foreach ($dias as $d) {
+            if ($d->noite) {
+                $indicadores[] = (object) ['day' => $d->day, 'ind' => $d->noite->indicadores];
+            }
+        }
 
         // Cobertura: sem resposta conta como "sem confirmação", nunca como completa
         $noites = array_filter($dias, function ($d) { return (bool) $d->noite; });
@@ -397,8 +468,118 @@ class AnaliseRotina
             'ritual' => (object) $ritual,
             'despertares' => (object) $despertares,
             'cobertura' => (object) $cobertura,
+            'atividade' => (object) $atividade,
+            'indicadores' => $indicadores,
             'registrosFormatoAntigo' => $formatoAntigo,
         ];
+    }
+
+    // Bloco novo do registro; null quando a pergunta ainda não existia
+    private static function bloco($origem, $chave)
+    {
+        return isset($origem[$chave]) && is_array($origem[$chave]) ? $origem[$chave] : null;
+    }
+
+    // Episódio com ajuda, sem ajuda ou com ajuda desconhecida (T28)
+    public static function categoriaAjuda($desfecho)
+    {
+        if (!is_array($desfecho) || !$desfecho) {
+            return 'desconhecida';
+        }
+        if (in_array('Não sei', $desfecho, true)) {
+            return 'desconhecida';
+        }
+        if (in_array('Sem ajuda', $desfecho, true) || in_array('Sozinho', $desfecho, true)) {
+            return 'sem_ajuda';
+        }
+
+        return 'com_ajuda';
+    }
+
+    // Indicador 4 (tempo de tentativa): do início da primeira ajuda ao sono
+    public static function statusTentativa($perguntado, $estado, $tentativa, $sono, $duracaoRitual)
+    {
+        if (!$perguntado) {
+            return (object) ['status' => $tentativa ? 'calculado' : 'nao_perguntado', 'valor' => $tentativa ? ReferenciaSono::minutos($tentativa, $sono) : null];
+        }
+        if ($estado === 'sem_ajuda') {
+            return (object) ['status' => 'nao_se_aplica', 'valor' => null];
+        }
+        if ($estado === 'nao_sei') {
+            return (object) ['status' => 'nao_sei', 'valor' => null];
+        }
+        if (!$tentativa || !$sono) {
+            return (object) ['status' => 'sem_resposta', 'valor' => null];
+        }
+        $min = ReferenciaSono::minutos($tentativa, $sono);
+        // Ajuda antes do ritual ou depois do sono: pede revisão antes de calcular
+        if ($min === null || ($duracaoRitual !== null && $min > $duracaoRitual) || ($duracaoRitual === null && $min > 240)) {
+            return (object) ['status' => 'revisar', 'valor' => null, 'informado' => $min];
+        }
+
+        return (object) ['status' => 'calculado', 'valor' => $min];
+    }
+
+    // Quatro indicadores do início da noite (página 6). Ausência e zero confirmado ficam separados.
+    public static function indicadores(array $ritual, $inicioRitual, $sono)
+    {
+        $duracao = ReferenciaSono::minutos($inicioRitual, $sono);
+        $ritualInd = (object) [
+            'status' => $duracao !== null ? 'calculado' : 'nao_calculado',
+            'valor' => $duracao,
+            'motivo' => $duracao !== null ? null : (!$inicioRitual ? 'falta o início do ritual' : 'falta o horário do sono'),
+        ];
+
+        $n = $ritual['ninando'] ?? null;
+        if (!is_array($n)) {
+            $ninando = (object) ['status' => 'nao_perguntado', 'valor' => null, 'fonte' => null];
+        } elseif (($n['modo'] ?? null) === 'nao_ninou') {
+            $ninando = (object) ['status' => 'zero_confirmado', 'valor' => 0, 'fonte' => 'família informou que não ninou'];
+        } elseif (($n['modo'] ?? null) === 'nao_sei') {
+            $ninando = (object) ['status' => 'nao_sei', 'valor' => null, 'fonte' => null];
+        } else {
+            $valor = isset($n['minutos']) && is_numeric($n['minutos']) ? (int) $n['minutos'] : null;
+            $fonte = ($n['modo'] ?? null) === 'trechos' ? 'soma dos trechos' : 'total ' . (($n['medida'] ?? null) === 'estimado' ? 'estimado' : 'contado');
+            $status = $valor === null ? 'sem_resposta' : 'calculado';
+            if ($valor !== null && $duracao !== null && $valor > $duracao) {
+                $status = 'conferir';
+            }
+            $ninando = (object) ['status' => $status, 'valor' => $valor, 'fonte' => $fonte];
+        }
+
+        $t = $ritual['trocas'] ?? null;
+        if (!is_array($t)) {
+            $trocas = (object) ['status' => 'nao_perguntado', 'valor' => null, 'coloBerco' => null, 'bercoColo' => null];
+        } elseif (($t['estado'] ?? null) === 'nenhuma') {
+            $trocas = (object) ['status' => 'zero_confirmado', 'valor' => 0, 'coloBerco' => 0, 'bercoColo' => 0];
+        } elseif (($t['estado'] ?? null) === 'nao_sei') {
+            $trocas = (object) ['status' => 'nao_sei', 'valor' => null, 'coloBerco' => null, 'bercoColo' => null];
+        } else {
+            $cb = isset($t['coloBerco']) && is_numeric($t['coloBerco']) ? (int) $t['coloBerco'] : null;
+            $bc = isset($t['bercoColo']) && is_numeric($t['bercoColo']) ? (int) $t['bercoColo'] : null;
+            $total = isset($t['total']) && is_numeric($t['total']) ? (int) $t['total'] : null;
+            if ($cb !== null && $bc !== null) {
+                $total = $cb + $bc;
+            }
+            $trocas = (object) [
+                'status' => $total !== null ? 'calculado' : 'parcial',
+                'valor' => $total,
+                'coloBerco' => $cb,
+                'bercoColo' => $bc,
+                'soTotal' => $cb === null && $bc === null && $total !== null,
+            ];
+        }
+
+        $tentativa = self::statusTentativa(
+            array_key_exists('tentativaEstado', $ritual),
+            $ritual['tentativaEstado'] ?? null,
+            self::hora($ritual['inicioTentativa'] ?? null),
+            $sono,
+            $duracao
+        );
+        $tentativa->aproximado = !empty($ritual['tentativaAproximada']);
+
+        return (object) ['ritual' => $ritualInd, 'ninando' => $ninando, 'trocas' => $trocas, 'tentativa' => $tentativa];
     }
 
     private static function valores($sonecas, $campo)

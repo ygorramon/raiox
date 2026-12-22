@@ -808,6 +808,47 @@ Vamos conferir os próximos pontos.
         ]);
     }
 
+    // C4: o que a família já faz ou já tentou. Uma vez por desafio, editável em qualquer dia; guarda a versão anterior
+    public function estrategiasSalvar(Request $request, $id)
+    {
+        $challenge = Auth::guard('clients')->user()->challenges()->findOrFail($id);
+        if ($challenge->sended_at) {
+            return response()->json(['erro' => 'O desafio já foi enviado.'], 422);
+        }
+
+        $dados = $request->validate([
+            'atual' => 'nullable|string|max:1000',
+            'mudou' => 'required|in:sim,ainda_nao',
+            'estrategias' => 'nullable|array|max:10',
+            'estrategias.*.qual' => 'required|string|max:200',
+            'estrategias.*.quando' => 'nullable|string|max:100',
+            'estrategias.*.frequencia' => 'nullable|in:' . implode(',', array_keys(Challenge::C4_FREQUENCIA)),
+            'estrategias.*.resultado' => 'nullable|in:' . implode(',', array_keys(Challenge::C4_RESULTADO)),
+            'estrategias.*.esforco' => 'nullable|in:' . implode(',', array_keys(Challenge::C4_ESFORCO)),
+        ], [
+            'mudou.required' => 'Conte se vocês já tentaram mudar algo.',
+            'estrategias.*.qual.required' => 'Escreva qual foi cada estratégia.',
+        ]);
+
+        $anterior = $challenge->historico_estrategias ?: [];
+        $versoes = $anterior['versoes'] ?? [];
+        if ($anterior) {
+            unset($anterior['versoes']);
+            $versoes[] = $anterior;
+        }
+
+        $challenge->historico_estrategias = [
+            'atual' => isset($dados['atual']) ? trim($dados['atual']) : null,
+            'mudou' => $dados['mudou'],
+            'estrategias' => $dados['mudou'] === 'sim' ? array_values($dados['estrategias'] ?? []) : [],
+            'atualizadoEm' => now()->toIso8601String(),
+            'versoes' => $versoes,
+        ];
+        $challenge->save();
+
+        return response()->json(['ok' => true, 'atualizadoEm' => now()->format('d/m/Y H:i')]);
+    }
+
     public function prioridadesSalvar(Request $request, $id)
     {
         $challenge = Auth::guard('clients')->user()->challenges()->findOrFail($id);

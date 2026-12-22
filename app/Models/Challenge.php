@@ -19,11 +19,17 @@ class Challenge extends Model
         'prioridades','manha_final','manha_final_desconhecida'
     ];
 
+    // C4: opções gravadas para cada estratégia já tentada
+    const C4_FREQUENCIA = ['uma_vez' => 'uma vez', 'alguns_dias' => 'alguns dias', 'todo_dia' => 'todos os dias', 'nao_sei' => 'não sabe'];
+    const C4_RESULTADO = ['ajudou' => 'ajudou', 'ajudou_pouco' => 'ajudou pouco', 'nao_mudou' => 'não mudou', 'piorou' => 'piorou', 'nao_sei' => 'não sabe'];
+    const C4_ESFORCO = ['pouco' => 'pouco esforço', 'medio' => 'esforço médio', 'muito' => 'muito esforço', 'nao_sei' => 'não sabe'];
+
     protected $casts = [
         'analises' => 'array',
         'resposta_liberada_em' => 'datetime',
         'rascunho_em' => 'datetime',
         'prioridades' => 'array',
+        'historico_estrategias' => 'array',
         'manha_final_desconhecida' => 'boolean',
     ];
 

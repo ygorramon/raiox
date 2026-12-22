@@ -175,6 +175,7 @@ Route::middleware(['auth.client:clients', 'client.challenge'])
         Route::put('/desafio/{id}/', 'Site\ChallengeController@desafioFinalizar')->name('desafio.finalizado');
         Route::get('/desafio/{id}/prioridades', 'Site\ChallengeController@prioridades')->name('desafio.prioridades');
         Route::put('/desafio/{id}/prioridades', 'Site\ChallengeController@prioridadesSalvar')->name('desafio.prioridades.salvar');
+        Route::put('/desafio/{id}/estrategias', 'Site\ChallengeController@estrategiasSalvar')->name('desafio.estrategias.salvar');
         Route::put('/desafio/{id}/abortar', 'Site\ChallengeController@desafioAbortar')->name('desafio.abortado');
         Route::get('/profile', 'Site\ChallengeController@clientEdit')->name('client.profile.edit');
         Route::put('/profile', 'Site\ChallengeController@clientUpdate')->name('client.profile.update');

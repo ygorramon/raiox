@@ -596,11 +596,6 @@
                                                                                                                                             </div>
                                                                                                                                         </div>
                                                                                                                                     </div>
-                                                                                                                                    <div class="mt-3 text-center">
-                                                                                                                                        <h4 class="badge bg-{{ $resumo['avaliacao'] == 'Boa noite' ? 'success' : 'warning' }} p-2">
-                                                                                                                                            Avaliação: {{ $resumo['avaliacao'] }}
-                                                                                                                                        </h4>
-                                                                                                                                    </div>
                                                                                                                                 @endif
 
                                                                                                                                 <!-- Observações -->

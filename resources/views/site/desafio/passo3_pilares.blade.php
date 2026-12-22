@@ -116,12 +116,17 @@
                                             <table>
                                                 <tr>
                                                     <td>
-                                                        Quantidade de Despertares Maiores que 30 minutos
+                                                        @if ($resumo) Despertares registrados na semana @else Quantidade de Despertares Maiores que 30 minutos @endif
                                                     </td>
                                                     <td>
-                                                        {{ $qtd_despertares_inadequadas }}
+                                                        {{ $resumo ? $resumo->despertares->total : $qtd_despertares_inadequadas }}
                                                     </td>
                                                 </tr>
+                                                @if ($resumo)
+                                                    <tr><td>Voltou a dormir em até 5 minutos</td><td>{{ $resumo->despertares->ate5 }}</td></tr>
+                                                    <tr><td>Com 30 minutos ou mais</td><td>{{ $resumo->despertares->longos }}</td></tr>
+                                                    <tr><td>Minutos acordado (soma dos registrados)</td><td>{{ $resumo->despertares->minutosConhecidos }}</td></tr>
+                                                @endif
 
 
 
@@ -155,12 +160,17 @@
 
                                             <tr>
                                                 <td>
-                                                    Quantidade de Sinais de Sono acima do Ideal - DIA 7
+                                                    @if ($resumo) Primeiro sinal na faixa da idade @else Quantidade de Sinais de Sono acima do Ideal - DIA 7 @endif
                                                 </td>
                                                 <td>
-                                                    {{ count($janelas) }}
+                                                    @if ($resumo) {{ $resumo->sinal->dentro }} de {{ $resumo->sinal->validos }} @else {{ count($janelas) }} @endif
                                                 </td>
                                             </tr>
+                                            @if ($resumo)
+                                                <tr><td>Antes da faixa</td><td>{{ $resumo->sinal->antes }}</td></tr>
+                                                <tr><td>Depois da faixa</td><td>{{ $resumo->sinal->depois }}</td></tr>
+                                                <tr><td>Sem registro do sinal</td><td>{{ $resumo->sinal->semRegistro }}</td></tr>
+                                            @endif
 
 
 
@@ -343,6 +353,9 @@
                 <div class="card-content row">
                     <div class="col s12 m12 l12">
                         <label>Gasto de Energia:</label>
+                        @if ($resumo)
+                            <textarea id="conclusao_rotina_gasto_energia" class="materialize-textarea" name="gasto_energia_ajuste">{{ $textosResumo->despertares }}</textarea>
+                        @else
                         @if ($qtd_despertares_inadequadas > 0)
                             @if (getIdade($client->birthBaby) > 180 && getIdade($client->birthBaby) < 360)
                                 <textarea id="conclusao_rotina_gasto_energia" class="materialize-textarea" name="gasto_energia_ajuste">Estou vendo que em pelo menos 1 despertar do bebê, ele permaneceu muito tempo acordado, o que pode ser sugestivo de baixo gasto de energia. Nesse caso, lembra de caprichar no gasto de energia do bebê!
@@ -364,11 +377,15 @@
                             <textarea id="conclusao_rotina_gasto_energia" class="materialize-textarea" name="gasto_energia_ajuste">Estou vendo que as durações dos despertares estão curtas, o que fala contra a hipótese do baixo gasto de energia.
 </textarea>
                         @endif
+                        @endif
                     </div>
                 </div>
                 <div class="card-content row">
                     <div class="col s12 m12 l12">
                         <label>Sinais de Sono:</label>
+                        @if ($resumo)
+                            <textarea class="materialize-textarea" name="sinais_sono_ajuste">{{ $textosResumo->sinais }} {{ $textosResumo->sinalAoSono }}</textarea>
+                        @else
                         @if (count($janelas) > 0)
                             <textarea  class="materialize-textarea" name="sinais_sono_ajuste"> Nós já conversamos sobre os sinais de sono do bebê no Passo 1.	
 	Mas eu vi aqui que você ainda deve estar com dificuldade de perceber os sinais de sono do seu bebê pois ainda está referindo que eles demoram muito para acontecer.
@@ -382,6 +399,7 @@
 Vamos seguir adiante!
 
 </textarea>
+                        @endif
                         @endif
                     </div>
                     <div class="card-content row">
@@ -424,13 +442,15 @@ Vamos seguir adiante!
                         <div class="col s12 m12 l12">
                             <label>Ritual do Sono:</label>
 
-                            @if ($qtd_rituais_inadequadas == 0)
+                            @if ($resumo)
+                                <textarea id="conclusao_ritual_sono_semana" class="materialize-textarea" name="ritual_sono_ajuste">{{ $textosResumo->ritual }}</textarea>
+                            @elseif ($qtd_rituais_inadequadas == 0)
                                 <textarea id="conclusao_ritual_sono" class="materialize-textarea" name="ritual_sono_ajuste">
                             Vi que os rituais estão com menos de 30 minutos! Que ótimo saber que está conseguindo relaxar rápi-do o seu bebê! Esse é, sem dúvidas, o critério mais importante a ser avaliado aqui.
 		Vamos seguir em frente! Parabéns!
                         </textarea>
                             @endif
-                            @if ($qtd_rituais_inadequadas > 0)
+                            @if (!$resumo && $qtd_rituais_inadequadas > 0)
                                 <textarea id="conclusao_ritual_sono" class="materialize-textarea" name="ritual_sono_ajuste"></textarea>
                             @endif
 
@@ -565,7 +585,7 @@ Vamos seguir adiante!
 
 
                             $('#conclusao_ambiente_luminosidade').val(
-                                'Ótimo! Esse é um ponto ainda muito polêmico, porém muito importante! É ideal que as sonecas sejam feitas no escuro para garantir um sono reparador e para que seu bebê chegue ao final do dia bem e descansado, ao invés de cansado demais por não ter tirado boas sonecas.'
+                                'Ótimo. As sonecas já acontecem no escuro, então podem manter o quarto como está.'
                                 );
                             M.textareaAutoResize($('#conclusao_ambiente_luminosidade'));
 
@@ -574,7 +594,7 @@ Vamos seguir adiante!
                         if (opt == 'claro') {
 
                             $('#conclusao_ambiente_luminosidade').val(
-                                'Esse é um ponto ainda muito polêmico, porém muito importante!É ideal que as sonecas sejam feitas no escuro para garantir um sono reparador e para que seu bebê chegue ao final do dia bem e descansado, ao invés de cansado demais por não ter tirado boas sonecas. E não se engane apenas com a duração das sonecas! Eu gosto sempre de lembrar do exemplo de uma viagem de carro, na qual nós até dormimos por longos intervalos, mas não descan-samos nada e chegamos ainda mais cansados. Por isso, faça um esforço para escurecer o ambiente, seja com cartolina preta, cortina blackout, saco de lixo… não importa como, o que importa é o resultado! Vai valer a pena!'
+                                'Um quarto parcialmente escuro não é um problema por si só. Observem se a luz distrai a criança, encurta a soneca ou deixa o sono mais leve. Se a luz distrair, experimentem fechar um pouco mais a cortina.'
                                 );
                             M.textareaAutoResize($('#conclusao_ambiente_luminosidade'));
 

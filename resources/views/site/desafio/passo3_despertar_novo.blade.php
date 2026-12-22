@@ -181,7 +181,7 @@
                                     <option value="" disabled selected>Selecione</option>
                                     <option value="S">SIM</option>
                                     <option value="N">NÃO</option>
-                                    <option value="N">NÃO SEI</option>
+                                    <option value="NS">NÃO SEI</option>
                                 </select>
 
 
@@ -261,7 +261,7 @@
 
 
                     }
-                    if (opt == 'N') {
+                    if (opt == 'N' || opt == 'NS') {
 
                         $('#conclusao_rbd').val('O ritual do bom dia te ajudará a dar ainda mais previsibilidade para o seu bebê! 	\n	Ele vai entender que após o ritual do bom dia, é o horário de sair do ambiente e começar a sua rotina, brincadeiras etc. 	\n	E lembre que um bom ritual do bom dia envolve você só expor o seu bebê às luzes, ruídos, estímulos e tira-lo do ambiente do sono após o ritual. Logo, quando o bebê tiver um despertar noturno, o ideal é que você não o exponha às luzes (apenas o suficiente para suprir a demanda do bebê), aos ruídos e aos estímulos.');
                         M.textareaAutoResize($('#conclusao_rbd'));

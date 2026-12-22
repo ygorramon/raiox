@@ -6,6 +6,10 @@
 
 
 @section('content')
+    @php
+        $form = $challenge->formulario()->first();
+        $textosD7 = $semana ? \App\Services\TextosSemana::todos($semana) : null;
+    @endphp
 
 
     <div class="row">
@@ -25,9 +29,17 @@
                                 <div class="collapsible-body">
 
                                     <label>Sinal de Sono</label>
+                                    @if($textosD7 && $ref)
+                                    <textarea class="materialize-textarea">{{ $textosD7->sinais }} {{ $textosD7->sinalAoSono }} Comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado (ou antes, se eles já aparecerem). Ao perceber o sinal, comece o “Desacelerar”.</textarea>
+                                    @else
                                     <textarea class="materialize-textarea">@if(!$ref)Precisamos confirmar a idade do bebê antes de sugerir um tempo. Enquanto isso, observe os sinais de sono e, ao percebê-los, comece o “Desacelerar”.@elseif($media_janelas)Caso não perceba os sinais de sono antes, já comece o “Desacelerar” após {{ $media_janelas }} minutos.@else Comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado (ou antes, se eles já aparecerem). Ao perceber o sinal, comece o “Desacelerar”.@endif</textarea>
+                                    @endif
                                     <label>Ritual</label>
+                                    @if($textosD7)
+                                    <textarea class="materialize-textarea">{{ $textosD7->ritual }}</textarea>
+                                    @else
                                     <textarea class="materialize-textarea">Lembre que o ideal de um ritual é que ele dure menos de 30 minutos e que seja sem choro.</textarea>
+                                    @endif
                                     <label>Duração da Soneca</label>
                                     <textarea class="materialize-textarea">Lembre que o ideal de uma soneca é que ela dure mais de 40 minutos e que acorde bem, alegre e ativo.</textarea>
 
@@ -52,10 +64,12 @@
                                         <label>Angústia da Separação</label>
                                         <textarea class="materialize-textarea">A angústia da separação será aliviada quando o bebê perceber que você sai do campo de visão, mas sempre volta. Por isso que brincadeiras de “esconde-achou" e sair do campo de visão falando com o bebê para que ele ainda te ouça por mais um tempo, são tão importantes. Além da naninha, que é um objeto de transição desse período.</textarea>
                                     @endif
+                                    @if (optional($form)->telas !== 'N')
                                     <label>Telas</label>
                                     <textarea class="materialize-textarea">A exposição às telas pode atrapalhar bastante o sono do bebê pelo excesso de estímulos e pelo exces-so de luz azul. Por isso a recomendação é que não haja essa exposição.
 Se você não consegue evitar essa exposição, passaremos para o próximo passo, ainda temos muito trabalho pela frente, mas lembre que essa pode ser uma causa de despertar, dificultando chegar à noite inteira de sono.
 </textarea>
+                                    @endif
 
                                 </div>
                             </li>
@@ -76,37 +90,41 @@ Se você não consegue evitar essa exposição, passaremos para o próximo passo
                                     <textarea class="materialize-textarea">O ritual do bom dia te ajudará a dar ainda mais previsibilidade para o seu bebê! Não deixe de fazer!</textarea>
 
                                     <label>ROTINA DE SONECAS - JANELA DE SONO</label>
-                                    <textarea class="materialize-textarea">@if(!$ref)Precisamos confirmar a idade do bebê antes de sugerir um tempo para a janela de sono. Confira a data de nascimento em “Meus Dados”.@elseif($media_janelas)Sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos e permaneça dentro da janela de sono esperada.@else Sugiro que comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado e que, ao perceber o sinal, comece o desacelerar, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos.@endif</textarea>
+                                    <textarea class="materialize-textarea">@if($textosD7 && $ref)Sugiro que comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado e que, ao perceber o sinal, comece o desacelerar, para que a criança durma em até {{ $ref->sinalAoSonoMax }} minutos.@elseif(!$ref)Precisamos confirmar a idade do bebê antes de sugerir um tempo para a janela de sono. Confira a data de nascimento em “Meus Dados”.@elseif($media_janelas)Sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos e permaneça dentro da janela de sono esperada.@else Sugiro que comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado e que, ao perceber o sinal, comece o desacelerar, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos.@endif</textarea>
                                     @if ($qtd_sonecas_inadequadas > 0)
                                         <label>ROTINA DE SONECAS - DURAÇÃO </label>
                                         <textarea class="materialize-textarea">Sonecas curtas: Reavalie os 5 pilares das sonecas e siga as orientações sobre prolonga-las para que durem pelo menos 40 minutos.</textarea>
                                     @endif
-                                    @if ($challenge->formulario()->first()->desacelera == 'N')
+                                    @if (optional($form)->desacelera == 'N')
                                         <label>ROTINA DE SONECAS - DESACELERAR </label>
                                         <textarea class="materialize-textarea">Lembre de desacelerar! Isso vai te ajudar na hora de colocar o bebê para dormir!</textarea>
                                     @endif
-                                    @if ($challenge->formulario()->first()->ambiente_barulho == 'barulho')
+                                    @if (optional($form)->ambiente_barulho == 'barulho')
                                         <label>Ambiente do Sono - Som </label>
                                         <textarea class="materialize-textarea">Lembre que quanto menos ruídos externos o ambiente tiver, maior a chance do seu bebê tirar boas sonecas, acordar menos e acordar mais tarde.
 E você conseguirá isso com um ambiente silencioso ou isolando a acústica com um ruído branco.
 </textarea>
                                     @endif
-                                    @if ($challenge->formulario()->first()->ambiente_temperatura != 'agradavel')
+                                    @if (optional($form)->ambiente_temperatura && $form->ambiente_temperatura != 'agradavel')
                                         <label>Ambiente do Sono - Temperatura </label>
                                         <textarea class="materialize-textarea">Faça o melhor que puder para o ajuste da temperatura!
 Isso é essencial para um sono de qualidade.
 </textarea>
                                     @endif
-                                    @if ($challenge->formulario()->first()->ambiente_temperatura != 'escuro')
+                                    @if (optional($form)->ambiente_luz && $form->ambiente_luz != 'escuro')
                                         <label>Ambiente do Sono - Luminosidade </label>
-                                        <textarea class="materialize-textarea">Lembre que quanto mais escuro o ambiente for, maior a chance do seu bebê tirar boas sonecas, acor-dar menos e acordar mais tarde.
-</textarea>
+                                        <textarea class="materialize-textarea">Um quarto parcialmente escuro não é um problema por si só. Observem se a luz distrai a criança, encurta a soneca ou deixa o sono mais leve. Se a luz distrair, experimentem fechar um pouco mais a cortina.</textarea>
                                     @endif
+                                    @if($textosD7)
+                                    <label>Despertares da noite</label>
+                                    <textarea class="materialize-textarea">{{ $textosD7->despertares }}@if($textosD7->cobertura) {{ $textosD7->cobertura }}@endif</textarea>
+                                    @else
                                     <label>ROTINA DE SONECAS - RITUAL DO SONO </label>
                                     <textarea class="materialize-textarea">Rituais que duram mais de 30 minutos e/ou contem muito choro costumam prejudicar o sono do bebê pois ele fica cansado/estressado demais por isso.
 Reveja as orientações dadas, busque por gatilhos de choro e busque um ritual rápido e sem choro.
 
 </textarea>
+                                    @endif
 
                                 </div>
 

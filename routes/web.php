@@ -6,8 +6,9 @@ Route::prefix('admin')
     ->middleware('auth')
     ->group(function () {
 
+        // Antiga página padrão do Laravel: leva ao painel
         Route::get('/home', function () {
-            return view('welcome');
+            return redirect('/admin/clients');
         });
     });
 
@@ -198,8 +199,9 @@ Route::get('/', function () {
      return redirect('/login');
 });
 
+// Logado vai ao painel; sem sessão, ao login (evita o laço /admin/login ↔ /admin)
 Route::get('/admin', function () {
-    return redirect('/admin/login');
+    return redirect(Auth::guard('web')->check() ? '/admin/clients' : '/admin/login');
 });
 
 Route::middleware('webhook.token')->group(function () {

@@ -174,7 +174,9 @@ class AnaliseRotina
     {
         $nascimento = optional($challenge->client)->birthBaby;
         $dias = [];
-        foreach ($challenge->rotinas()->orderBy('day')->get() as $rotina) {
+        // Um dia reenviado pode ter mais de uma linha: vale a mais recente
+        $rotinas = $challenge->rotinas()->orderBy('day')->orderBy('id')->get()->keyBy('day');
+        foreach ($rotinas as $rotina) {
             $dias[] = self::dia($rotina, $nascimento);
         }
 
@@ -280,6 +282,122 @@ class AnaliseRotina
             'variacaoInicioDia' => $inicios ? max($inicios) - min($inicios) : null,
             // Quando começar a observar os sinais; sem idade válida não há sugestão numérica
             'observarAPartirDe' => $faixa ? $faixa->sinalMin : null,
+            'resumo' => self::resumo($dias, $sonecas),
+        ];
+    }
+
+    // Contagens únicas da semana, usadas pelo Passo 3, pela prévia e pelo TXT
+    public static function resumo(array $dias, array $sonecas)
+    {
+        $sinal = ['antes' => 0, 'dentro' => 0, 'depois' => 0, 'validos' => 0, 'semRegistro' => 0, 'semReferencia' => 0];
+        $sinalAoSono = ['dentro' => 0, 'acima' => 0, 'validos' => 0, 'max' => null];
+        foreach ($sonecas as $s) {
+            if ($s->ateSinal === null) {
+                $sinal['semRegistro']++;
+            } elseif ($s->avalSinal === null) {
+                $sinal['semReferencia']++;
+            } else {
+                $sinal['validos']++;
+                $sinal[['abaixo' => 'antes', 'dentro' => 'dentro', 'acima' => 'depois'][$s->avalSinal]]++;
+            }
+            if ($s->sinalAoSono !== null && $s->avalSinalAoSono !== null) {
+                $sinalAoSono['validos']++;
+                $sinalAoSono[$s->avalSinalAoSono === 'acima' ? 'acima' : 'dentro']++;
+            }
+        }
+        foreach ($dias as $d) {
+            if ($d->faixa) {
+                $sinalAoSono['max'] = $d->faixa->sinalAoSonoMax;
+            }
+        }
+
+        // Ritual: só a duração registrada, sem julgar por ela
+        $rituais = [];
+        foreach ($dias as $d) {
+            if ($d->noite && $d->noite->duracaoRitual !== null) {
+                $rituais[] = $d->noite->duracaoRitual;
+            }
+        }
+        $ritual = [
+            'validos' => count($rituais),
+            'abaixo30' => count(array_filter($rituais, function ($v) { return $v < 30; })),
+            'igual30' => count(array_filter($rituais, function ($v) { return $v == 30; })),
+            'acima30' => count(array_filter($rituais, function ($v) { return $v > 30; })),
+            'min' => $rituais ? min($rituais) : null,
+            'max' => $rituais ? max($rituais) : null,
+            'semRegistro' => count(array_filter($dias, function ($d) { return !$d->noite || $d->noite->duracaoRitual === null; })),
+        ];
+
+        // Despertares: todos os episódios, por noite de origem
+        $porNoite = [];
+        $duracoes = [];
+        $semDuracao = 0;
+        foreach ($dias as $d) {
+            $porNoite[] = (object) [
+                'day' => $d->day,
+                'qtd' => count($d->despertares),
+                'duracoes' => array_map(function ($x) { return $x->duracao; }, $d->despertares),
+                'info' => $d->despertaresInfo,
+            ];
+            foreach ($d->despertares as $x) {
+                if ($x->duracao === null) {
+                    $semDuracao++;
+                } else {
+                    $duracoes[] = $x->duracao;
+                }
+            }
+        }
+        $total = array_sum(array_map(function ($n) { return $n->qtd; }, $porNoite));
+        $ate5 = array_values(array_filter($duracoes, function ($v) { return $v <= 5; }));
+        $maiores = [];
+        foreach ($porNoite as $n) {
+            foreach ($n->duracoes as $v) {
+                if ($v !== null && $v > 5) {
+                    $maiores[] = $v;
+                }
+            }
+        }
+        $comEpisodio = array_filter($porNoite, function ($n) { return $n->qtd > 0; });
+        $qtds = array_map(function ($n) { return $n->qtd; }, $comEpisodio);
+        $despertares = [
+            'total' => $total,
+            'noites' => count($porNoite),
+            'porNoite' => $porNoite,
+            'minutosConhecidos' => array_sum($duracoes),
+            'comDuracao' => count($duracoes),
+            'semDuracao' => $semDuracao,
+            'ate5' => count($ate5),
+            'maiores' => $maiores,
+            'minPorNoite' => $qtds ? min($qtds) : null,
+            'maxPorNoite' => $qtds ? max($qtds) : null,
+            'longos' => count(array_filter($duracoes, function ($v) { return $v >= 30; })),
+            'noitesSemRegistro' => count(array_filter($porNoite, function ($n) { return $n->qtd === 0; })),
+        ];
+
+        // Cobertura: sem resposta conta como "sem confirmação", nunca como completa
+        $noites = array_filter($dias, function ($d) { return (bool) $d->noite; });
+        $cobertura = ['completas' => 0, 'parciais' => 0, 'semConfirmacao' => 0, 'noites' => count($noites)];
+        foreach ($noites as $d) {
+            if ($d->coberturaNoite === 'completa') {
+                $cobertura['completas']++;
+            } elseif ($d->coberturaNoite === 'parcial') {
+                $cobertura['parciais']++;
+            } else {
+                $cobertura['semConfirmacao']++;
+            }
+        }
+
+        // Registros anteriores às perguntas novas (16/12/2026): lugar e ajuda misturados, passagem não perguntada
+        $formatoAntigo = count(array_filter($sonecas, function ($s) { return $s->desfecho === null; }))
+            + count(array_filter($noites, function ($d) { return !isset($d->noite->associacoes['desfecho']); }));
+
+        return (object) [
+            'sinal' => (object) $sinal,
+            'sinalAoSono' => (object) $sinalAoSono,
+            'ritual' => (object) $ritual,
+            'despertares' => (object) $despertares,
+            'cobertura' => (object) $cobertura,
+            'registrosFormatoAntigo' => $formatoAntigo,
         ];
     }
 

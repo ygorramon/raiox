@@ -48,7 +48,7 @@ class DesafioExport
 
         $this->secao('INTRODUÇÃO');
         $this->campo('Consegue observar os sinais de sono', $this->simNao($challenge->percebe_sono));
-        $this->campo('Tempo médio até COMEÇAR a sentir sono', $challenge->tempo_sono);
+        $this->campo('Tempo médio até COMEÇAR a sentir sono', $this->tempoSono($challenge, $client, $referencia));
 
         $this->secao('ROTINA DOS 7 DIAS');
         if ($challenge->tipo == 2) {
@@ -162,7 +162,31 @@ class DesafioExport
             . ' | com resultado conhecido: ' . $semana->passagensComResultado
             . ' | continuou dormindo: ' . $semana->passagensDeramCerto
             . ($semana->taxaPassagem !== null ? ' (' . $semana->taxaPassagem . '%)' : ''));
-        $this->add('  Noites incompletas (sem a manhã seguinte ou acompanhadas só em parte): ' . $semana->noitesIncompletas);
+        $r = $semana->resumo;
+        $c = $r->cobertura;
+        $this->add('  Cobertura das noites: ' . $c->completas . ' completas confirmadas | ' . $c->parciais . ' parciais | '
+            . $c->semConfirmacao . ' sem confirmação (de ' . $c->noites . ' noites com ritual registrado)');
+        $this->add('  Noites sem a manhã seguinte (duração da noite não calculada): ' . count(array_filter($semana->dias, function ($d) {
+            return $d->noite && $d->noite->duracao === null;
+        })));
+        $this->add('  Primeiro sinal x faixa da idade: ' . $r->sinal->antes . ' antes | ' . $r->sinal->dentro . ' dentro | ' . $r->sinal->depois
+            . ' depois (de ' . $r->sinal->validos . ' sonecas com registro válido; ' . $r->sinal->semRegistro . ' sem registro)');
+        $this->add('  Do sinal ao sono: ' . $r->sinalAoSono->dentro . ' dentro do limite | ' . $r->sinalAoSono->acima . ' acima (de ' . $r->sinalAoSono->validos . ')');
+        $this->add('  Duração do ritual: ' . $r->ritual->abaixo30 . ' abaixo de 30 min | ' . $r->ritual->igual30 . ' iguais a 30 | ' . $r->ritual->acima30
+            . ' acima de 30 (de ' . $r->ritual->validos . ' noites com horário; ' . $r->ritual->semRegistro . ' sem registro)'
+            . ($r->ritual->validos ? ' | de ' . $r->ritual->min . ' a ' . $r->ritual->max . ' min' : ''));
+        $d = $r->despertares;
+        $this->add('  Despertares: ' . $d->total . ' registros em ' . $d->noites . ' noites | por noite: '
+            . implode(', ', array_map(function ($n) {
+                return 'D' . $n->day . '=' . $n->qtd;
+            }, $d->porNoite))
+            . ' | minutos somados: ' . $d->minutosConhecidos . ' (' . $d->comDuracao . ' com duração; ' . $d->semDuracao . ' sem)'
+            . ' | até 5 min: ' . $d->ate5 . ' | 30 min ou mais: ' . $d->longos
+            . ($d->maiores ? ' | acima de 5 min: ' . implode(', ', $d->maiores) . ' min' : ''));
+        if ($r->registrosFormatoAntigo) {
+            $this->add('  Registros no formato antigo (antes de 16/12/2026): ' . $r->registrosFormatoAntigo
+                . '. Neles, lugar e ajuda vinham juntos e a passagem para o berço não era perguntada: não contam como zero passagens.');
+        }
         if ($semana->diasAtipicos) {
             $this->add('  Dias fora do comum: ' . implode('; ', array_map(function ($d) {
                 return 'Dia ' . $d->day . ' (' . ($d->atipico['motivo'] ?? 'motivo não informado')
@@ -173,6 +197,14 @@ class DesafioExport
             $this->add('  Início do dia entre ' . $semana->inicioDiaMin . ' e ' . $semana->inicioDiaMax
                 . ' (variação de ' . $semana->variacaoInicioDia . ' min) | antes das 06h: ' . $semana->diasAntesDas6
                 . ' | depois das 08h: ' . $semana->diasDepoisDas8);
+        }
+        $textos = TextosSemana::todos($semana);
+        $this->add('');
+        $this->add('Frases da prévia (mesma regra das telas):');
+        foreach (['sinais', 'sinalAoSono', 'ritual', 'despertares', 'cobertura'] as $k) {
+            if ($textos->$k) {
+                $this->add('  - ' . $textos->$k);
+            }
         }
 
         $rotinas = $challenge->rotinas()->get()->keyBy('day');
@@ -193,12 +225,12 @@ class DesafioExport
             foreach ($dia->sonecas as $sn) {
                 $this->add('  Soneca ' . $sn->numero . ': acordou ' . $this->ou($sn->acordou)
                     . ' | primeiro sinal ' . $this->ou($sn->sinal)
-                    . ' | início da tentativa ' . $this->ou($sn->tentativa)
+                    . ($sn->tentativa !== null ? ' | início da tentativa ' . $sn->tentativa : '')
                     . ' | dormiu ' . $this->ou($sn->inicio)
                     . ' | acordou da soneca ' . $this->ou($sn->fim));
                 $this->add('    Do despertar ao primeiro sinal: ' . $this->min($sn->ateSinal) . $this->aval($sn->avalSinal));
                 $this->add('    Do sinal ao sono: ' . $this->min($sn->sinalAoSono) . $this->aval($sn->avalSinalAoSono));
-                $this->add('    Tempo de tentativa: ' . $this->min($sn->tempoTentativa));
+                $this->add('    Tempo de tentativa: ' . ($sn->tentativa === null ? 'não perguntado no diário (início da tentativa ainda não é coletado)' : $this->min($sn->tempoTentativa)));
                 $this->add('    Janela até adormecer: ' . $this->min($sn->janela));
                 $this->add('    Duração (sono efetivo): ' . $this->min($sn->duracao) . ($sn->curta ? ' (abaixo de ' . ReferenciaSono::SONECA_CURTA . ' min)' : ''));
                 if ($sn->prolongada) {
@@ -212,6 +244,7 @@ class DesafioExport
                     $this->acordar($sn->acordar, '    ');
                     $this->extras($sn->extras, '    ');
                 } else {
+                    $this->add('    [Formato antigo: lugar e ajuda na mesma lista; passagem para o berço não perguntada]');
                     $this->add('    Como adormeceu (família): ' . $this->lista($sn->comoAdormeceu));
                     $this->add('    Onde continuou dormindo (família): ' . $this->lista($sn->depoisAdormecer));
                 }
@@ -389,7 +422,7 @@ class DesafioExport
             if (in_array($chave, $ignorar) || $valor === null || $valor === '' || $valor === 'FEITO') {
                 continue;
             }
-            $this->add($this->rotulo($chave) . ': ' . $this->resposta($valor));
+            $this->add($this->rotuloCampo($chave) . ': ' . $this->resposta($valor));
         }
     }
 
@@ -401,11 +434,40 @@ class DesafioExport
             'escuro' => 'Escuro', 'claro' => 'Claro ou parcialmente escuro',
             'silencio' => 'Silêncio', 'ruido_branco' => 'Ruído branco ou música de ninar', 'barulho' => 'Algumas com barulho',
             'agradavel' => 'Agradável', 'frio' => 'Frio', 'calor' => 'Calor', 'nao_sei' => 'Não sei / varia',
+            'NS' => 'Não sei',
             'quarto' => 'Assim que entra no quarto', 'meio' => 'No meio do ritual',
             'apos_dormir' => 'Poucos minutos após dormir', 'berco' => 'Ao colocar no berço',
         ];
 
         return $mapa[$valor] ?? $this->valor($valor);
+    }
+
+    // Campos cujo nome interno não corresponde à pergunta feita à família
+    private function rotuloCampo($chave)
+    {
+        $rotulos = [
+            'ritual_bom_dia_outros' => 'Comentário da família sobre o despertar da manhã (pergunta: "Você deseja comentar sobre o Despertar do seu bebê?")',
+            'ritual_bom_dia' => 'Faz o ritual do bom dia',
+        ];
+
+        return $rotulos[$chave] ?? $this->rotulo($chave);
+    }
+
+    // Introdução: minutos desde o despertar até começar a sentir sono, com aviso se fugir da faixa da idade
+    private function tempoSono(Challenge $challenge, $client, Carbon $referencia)
+    {
+        $v = $challenge->tempo_sono;
+        if ($v === null || $v === '') {
+            return null;
+        }
+        $texto = $v . ' min (informado pela família na introdução; contado do despertar até começar a sentir sono)';
+        $faixa = ReferenciaSono::faixa($client->birthBaby, $referencia->format('Y-m-d'));
+        if ($faixa && is_numeric($v) && ($v < $faixa->sinalMin || $v > $faixa->sinalMax)) {
+            $texto .= ' | ATENÇÃO: fora da faixa da idade (' . $faixa->sinalMin . ' a ' . $faixa->sinalMax
+                . ' min); conferir se a família entendeu como o tempo do sinal até dormir';
+        }
+
+        return $texto;
     }
 
     private function secao($titulo)

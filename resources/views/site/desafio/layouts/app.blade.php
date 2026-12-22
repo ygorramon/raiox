@@ -108,6 +108,14 @@
   </script>
 
 
+  @if (session('limpar_rascunho'))
+  <script>
+    // Dia gravado no servidor: remove o rascunho deste desafio e dia do navegador
+    (function (prefixo) {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf(prefixo) === 0) localStorage.removeItem(k); });
+    })(@json(session('limpar_rascunho')));
+  </script>
+  @endif
   @yield('js')
 </body>
 

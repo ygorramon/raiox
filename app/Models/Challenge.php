@@ -188,9 +188,16 @@ class Challenge extends Model
     {
         return $this->hasMany('App\Models\Analyze');
     }
+    // Um dia reenviado pode ter mais de uma linha (antes de 23/12/2026): vale só a mais recente.
+    // As linhas antigas ficam no banco, fora das contas.
     public function rotinas()
     {
-        return $this->hasMany('App\Models\Rotina');
+        return $this->hasMany('App\Models\Rotina')->whereNotExists(function ($q) {
+            $q->selectRaw('1')->from('rotinas as r2')
+                ->whereColumn('r2.challenge_id', 'rotinas.challenge_id')
+                ->whereColumn('r2.day', 'rotinas.day')
+                ->whereColumn('r2.id', '>', 'rotinas.id');
+        });
     }
 
     public function form()

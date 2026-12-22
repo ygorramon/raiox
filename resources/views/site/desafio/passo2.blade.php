@@ -555,7 +555,7 @@
                             if (opt == 'S') {
 
                                 $('#conclusao_fome').val(
-                                    'Ótimo! Nessa idade é bem improvável que o seu filho ainda acorde por fome.Seus principais Desafios agora são outros, principalmente gasto de energia, birras, falta de bons hábitos e associações. Mas caso suspeite de que a alimentação do seu filho não está sendo o suficiente, me comunique por aqui e passe por uma consulta com seu pediatra ou nutricionista. Trabalharemos em conjunto para te ajudar.'
+                                    'Nessa idade, a fome costuma ser uma causa pouco provável dos despertares. Se vocês suspeitarem que a alimentação não está sendo suficiente, contem na análise e conversem com o pediatra ou nutricionista.'
                                 );
 
                                 M.textareaAutoResize($('#conclusao_fome'));
@@ -632,7 +632,7 @@
                             if (opt == 'S') {
 
                                 $('#conclusao_fome').val(
-                                    'Conclusão: Ótimo! Todos os critérios de eficácia na alimentação estão adequados, o que nos leva a concluir que você está com uma boa rotina alimentar e podemos descartar a fome como causa de despertares. E se caso surgir a dúvida pois ele só volta a dormir mamando, lembre que o bebê mama por várias razões, não apenas a fome. Mamar relaxa, acolhe, alivia a dor e a associação. Nós encontraremos a causa para esses despertares.'
+                                    'Pelo que vocês contaram (peso, ganho de peso, fraldas e evacuações dentro do esperado), a fome parece pouco provável como causa dos despertares. Mamar também pode acalmar. Se a criança só voltar a dormir mamando, anotem o que perceberam antes da mamada e como ela reagiu.'
                                 );
 
                                 M.textareaAutoResize($('#conclusao_fome'));
@@ -769,7 +769,7 @@
                             @endif
                             @if($babyAge > 90)
                                 $('#conclusao_fome').val(
-                                    'Conclusão: Ótimo! Todos os critérios de eficácia na alimentação estão adequados, o que nos leva a concluir que você está com uma boa rotina alimentar e podemos descartar a fome como causa de despertares. E se caso surgir a dúvida pois ele só volta a dormir mamando, lembre que o bebê mama por várias razões, não apenas a fome. Mamar relaxa, acolhe, alivia a dor e a associação. Nós encontraremos a causa para esses despertares.'
+                                    'Pelo que vocês contaram (peso, ganho de peso, fraldas e evacuações dentro do esperado), a fome parece pouco provável como causa dos despertares. Mamar também pode acalmar. Se a criança só voltar a dormir mamando, anotem o que perceberam antes da mamada e como ela reagiu.'
                                 );
                             @endif
                             M.textareaAutoResize($('#conclusao_fome'));
@@ -792,14 +792,14 @@
                         if (opt == 'S') {
 
 
-                            $('#conclusao_dor').val('É importante descartar todo tipo de desconforto do bebê!');
+                            $('#conclusao_dor').val('É importante avaliar todo tipo de desconforto do bebê.');
                             M.textareaAutoResize($('#conclusao_dor'));
                             $('#dor_causa').show();
 
                         }
                         if (opt == 'N') {
 
-                            $('#conclusao_dor').val('Conclusão: Ótimo! Então está descartada como possível causa de despertares!');
+                            $('#conclusao_dor').val('Vocês não perceberam sinais de dor ou desconforto. Se surgir algum sinal novo, anotem quando começou e o que aliviou.');
                             M.textareaAutoResize($('#conclusao_dor'));
                             $('#dor_causa').hide();
                         }

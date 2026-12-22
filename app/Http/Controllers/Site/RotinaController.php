@@ -24,7 +24,9 @@ class RotinaController extends Controller
             $data['data'] = now()->format('Y-m-d');
         }
 
-        Rotina::create([
+        // Reenvio do mesmo dia atualiza o registro existente (o mais recente), sem duplicar
+        $rotina = Rotina::where('challenge_id', $id)->where('day', $day)->orderByDesc('id')->first() ?: new Rotina();
+        $rotina->fill([
             'day' => $day,
             'challenge_id' => $id,
             'data' => $data['data'],
@@ -37,8 +39,11 @@ class RotinaController extends Controller
             'tempoAcordadoEsperado' => $request->input('tempoAcordadoEsperado'),
             'observacoes' => $request->input('observacoes'),
         ]);
+        $rotina->save();
 
-        return redirect()->route('desafio.show', $id)->with('success', 'Rotina salva com sucesso!');
+        return redirect()->route('desafio.show', $id)
+            ->with('success', 'Rotina salva com sucesso!')
+            ->with('limpar_rascunho', 'd7:' . $id . ':' . $day . ':');
         ;
 }
 
@@ -47,6 +52,7 @@ class RotinaController extends Controller
         $rotina = Rotina::with('challenge')
             ->where('challenge_id', $id)
             ->where('day', $day)
+            ->orderByDesc('id')
             ->first();
 
         if (!$rotina) {

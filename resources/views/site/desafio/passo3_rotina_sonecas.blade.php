@@ -121,10 +121,10 @@
                                                     </tr>
                                                     <tr>
                                                         <td>
-                                                            Média do seu bebê dentro da referência
+                                                            @if($semana) Primeiro sinal (antes / dentro / depois da faixa) @else Média do seu bebê dentro da referência @endif
                                                         </td>
                                                         <td>
-                                                            @if($media_janelas) {{ $media_janelas }} minutos @else Sem registros dentro da referência @endif
+                                                            @if($semana) {{ $semana->resumo->sinal->antes }} / {{ $semana->resumo->sinal->dentro }} / {{ $semana->resumo->sinal->depois }} @elseif($media_janelas) {{ $media_janelas }} minutos @else Sem registros dentro da referência @endif
                                                         </td>
                                                     </tr>
                                                 </table>
@@ -164,7 +164,11 @@
                      <div class="card-content row">
                         <div class="col s12 m12 l12">
                             <label>Ajustes Rotina de Sonecas:</label>
-                          @if(!$ref)
+                          @if($semana && $ref)
+                                  @php $textosD7 = \App\Services\TextosSemana::todos($semana); @endphp
+                                  <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >{{ $textosD7->sinais }} {{ $textosD7->sinalAoSono }}
+Sugiro que comece a observar os sinais de sono a partir de {{ $ref->sinalMin }} minutos acordado (ou antes, se eles já aparecerem). Ao perceber o sinal, comece o desacelerar e o ritual, para que a criança durma em até {{ $ref->sinalAoSonoMax }} minutos.</textarea>
+                          @elseif(!$ref)
 
                                   <textarea id="conclusao_rotina_sonecas" class="materialize-textarea" name="ajuste_rotina_sonecas" >Precisamos confirmar a idade do bebê antes de sugerir um tempo para observar os sinais de sono. Confira a data de nascimento em "Meus Dados".
 Enquanto isso, observe os sinais de sono e, ao percebê-los, comece a desacelerar e o ritual.</textarea>
@@ -174,7 +178,6 @@ Enquanto isso, observe os sinais de sono e, ao percebê-los, comece a desacelera
 
 Nas sonecas em que o primeiro sinal apareceu dentro da referência para a idade ({{ $ref->sinalMin }} a {{ $ref->sinalMax }} minutos), o seu bebê levou em média {{ $media_janelas }} minutos para sentir sono. Essa média foi calculada a partir das suas anotações.
 Além disso, depois do sinal de sono, o bebê deve dormir em até {{ $ref->sinalAoSonoMax }} minutos, já que se passar mais tempo acordado, as chances dele estar cansado demais para dormir bem são muito grandes.
-Por isso, a janela de sono do seu bebê fica em torno de {{ $media_janelas + $ref->sinalAoSonoMax }} minutos.
 Com isso, sugiro que, CASO NÃO PERCEBA sinais de sono antes, comece o desacelerar em até {{ $media_janelas }} minutos, para que ele durma em até {{ $ref->sinalAoSonoMax }} minutos e permaneça dentro da janela de sono esperada.</textarea>
                           @else
 

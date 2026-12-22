@@ -2606,7 +2606,16 @@ dd($janelas);
  
 
 
-        return view('site.desafio.passo3_pilares', compact('challenge', 'client', 'janelas', 'media_janelas', 'qtd_despertares_inadequadas', 'qtd_rituais_inadequadas'));
+        // Desafio novo (tipo 2): contagens da semana inteira, pela mesma regra da prévia e do TXT
+        $resumo = null;
+        $textosResumo = null;
+        if ($challenge->tipo == 2) {
+            $semanaD7 = \App\Services\AnaliseRotina::semana($challenge);
+            $resumo = $semanaD7->resumo;
+            $textosResumo = \App\Services\TextosSemana::todos($semanaD7);
+        }
+
+        return view('site.desafio.passo3_pilares', compact('challenge', 'client', 'janelas', 'media_janelas', 'qtd_despertares_inadequadas', 'qtd_rituais_inadequadas', 'resumo', 'textosResumo'));
     }
     public function passo4($id)
     {

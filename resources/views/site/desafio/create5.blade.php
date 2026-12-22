@@ -1071,13 +1071,32 @@
     @include('site.desafio._registro_d7')
 
     <script>
+        // Rascunho do dia no navegador, separado por desafio e dia (um dia não herda dados de outro)
+        const D7_PREFIXO = 'd7:{{ $challenge->id }}:{{ $day }}:';
+        const d7Store = {
+            getItem: function (k) { return localStorage.getItem(D7_PREFIXO + k); },
+            setItem: function (k, v) { localStorage.setItem(D7_PREFIXO + k, v); },
+            removeItem: function (k) { localStorage.removeItem(D7_PREFIXO + k); },
+        };
+        // Rascunho gravado antes da separação (chaves globais): adotado uma vez pela página aberta e removido
+        (function () {
+            const antigas = ['rotinaSono', 'ritualNoturno', 'despertares'];
+            if (localStorage.getItem('rotinaSono') !== null && d7Store.getItem('rotinaSono') === null) {
+                antigas.forEach(function (k) {
+                    const v = localStorage.getItem(k);
+                    if (v !== null) d7Store.setItem(k, v);
+                });
+            }
+            antigas.concat(['diaCompleto', 'historicoDias']).forEach(function (k) { localStorage.removeItem(k); });
+        })();
+
         // Variáveis globais
         let ritualNoturnoRegistrado = false;
 
         // Barra de ações: mostra os botões da etapa atual sem precisar abrir os itens da lista
         let d7AcoesChave = null;
         function d7AtualizarAcoes() {
-            const ritual = !!localStorage.getItem('ritualNoturno');
+            const ritual = !!d7Store.getItem('ritualNoturno');
             const chave = [rotinaIniciada, historicoSonecas.length, ritual].join('|');
             if (chave === d7AcoesChave) return;
             d7AcoesChave = chave;
@@ -1218,7 +1237,7 @@ const tituloSoneca = sonecaAtual === 1 ? 'Primeira' :
 }  
         // Verificar se há estado salvo
 function verificarEstadoSalvo() {
-    const estadoSalvo = localStorage.getItem('rotinaSono');
+    const estadoSalvo = d7Store.getItem('rotinaSono');
     if (estadoSalvo) {
         try {
             const estado = JSON.parse(estadoSalvo);
@@ -1246,7 +1265,7 @@ function verificarEstadoSalvo() {
         } catch (e) {
             console.error('Erro ao carregar estado salvo:', e);
             // Se der erro, limpar tudo
-            localStorage.removeItem('rotinaSono');
+            d7Store.removeItem('rotinaSono');
         }
     }
 }
@@ -1266,7 +1285,7 @@ function verificarEstadoSalvo() {
         respostasQuestionarioAtual
     };
     console.log('Estado:', estado);
-    localStorage.setItem('rotinaSono', JSON.stringify(estado));
+    d7Store.setItem('rotinaSono', JSON.stringify(estado));
     console.log('Estado salvo com sucesso');
 }
         
@@ -1281,7 +1300,7 @@ function finalizarDiaCompleto(observacoes = '') {
         timestamp: new Date().toISOString(),
         inicioDia,
         historicoSonecas,
-        ritualNoturno: JSON.parse(localStorage.getItem('ritualNoturno')),
+        ritualNoturno: JSON.parse(d7Store.getItem('ritualNoturno')),
         historicoDespertares,
         observacoes: observacoes,
         resumo: gerarResumoDia(),
@@ -1290,18 +1309,8 @@ function finalizarDiaCompleto(observacoes = '') {
     };
     
    
-    // Salvar histórico de dias
-    let historicoDias = JSON.parse(localStorage.getItem('historicoDias') || '[]');
-    historicoDias.push(diaCompleto);
-    localStorage.setItem('historicoDias', JSON.stringify(historicoDias));
-    
-    // Salvar dia completo individualmente também
-    localStorage.setItem('diaCompleto', JSON.stringify(diaCompleto));
-    
-    // Limpar dados temporários do dia atual
-    localStorage.removeItem('ritualNoturno');
-    localStorage.removeItem('despertares');
-    localStorage.removeItem('rotinaSono');
+    // O rascunho do navegador só é apagado depois que o servidor confirmar a gravação
+    // (ver session('limpar_rascunho') no layout). Se o envio falhar, o dia continua salvo aqui.
     
     // Resetar variáveis
     inicioDia = '';
@@ -1323,7 +1332,6 @@ function finalizarDiaCompleto(observacoes = '') {
         totalSonecas,
         totalDespertares,
         tempoTotalSonecas,
-        avaliacao: totalDespertares <= 2 ? 'Boa noite' : 'Noite agitada',
         // Item 16: cobertura da noite; "nenhum observado" é diferente de resposta em branco
         noite: {
             cobertura: d7Valor('d7-cobertura'),
@@ -1620,7 +1628,7 @@ function adicionarRespostaQuestionario(pergunta, resposta, detalhes = null) {
         timestamp: new Date().toISOString()
     };
     
-    localStorage.setItem('ritualNoturno', JSON.stringify(ritualNoturno));
+    d7Store.setItem('ritualNoturno', JSON.stringify(ritualNoturno));
     
     // ATUALIZAR O ACCORDION DO RITUAL NOTURNO
     $('#accordion-ritual')
@@ -1746,7 +1754,7 @@ function salvarDespertar() {
     });
     
     // ATUALIZAR O CONTADOR NO ACCORDION DO RITUAL
-    const ritualSalvo = localStorage.getItem('ritualNoturno');
+    const ritualSalvo = d7Store.getItem('ritualNoturno');
     if (ritualSalvo) {
         $('#accordion-ritual .detalhe-item:contains("Despertares")').html(`
             <strong>🌙 Despertares</strong>
@@ -4694,7 +4702,7 @@ function atualizarRegistroVisual() {
     }
 
     // ATUALIZAR RITUAL NOTURNO
-     const ritualSalvo = localStorage.getItem('ritualNoturno');
+     const ritualSalvo = d7Store.getItem('ritualNoturno');
     if (ritualSalvo) {
         try {
             const ritual = JSON.parse(ritualSalvo);
@@ -4777,7 +4785,7 @@ function atualizarRegistroVisual() {
 
 function excluirRitualNoturno() {
     if (confirm('Tem certeza que deseja excluir o ritual noturno?')) {
-        localStorage.removeItem('ritualNoturno');
+        d7Store.removeItem('ritualNoturno');
         $('#accordion-ritual')
             .removeClass('adequado')
             .addClass('vazio')
@@ -5750,8 +5758,8 @@ function verRecomendacoesDespertar(index) {
             ritualNoturnoRegistrado = false;
 
             // Limpar localStorage
-            localStorage.removeItem('rotinaSono');
-            localStorage.removeItem('ritualNoturno');
+            d7Store.removeItem('rotinaSono');
+            d7Store.removeItem('ritualNoturno');
 
             // Resetar interface
             $('#btn-iniciar-rotina').html('<i class="material-icons left">access_time</i>Iniciar Rotina');
@@ -5956,7 +5964,7 @@ function confirmarFinalizarDia() {
     const observacoes = $('#observacoes-dia').val().trim();
     
     // Verificar se tem ritual noturno
-    const ritualSalvo = localStorage.getItem('ritualNoturno');
+    const ritualSalvo = d7Store.getItem('ritualNoturno');
     if (!ritualSalvo) {
         M.toast({html: 'Complete o ritual noturno primeiro'});
         return;

@@ -83,6 +83,10 @@ Route::prefix('admin')->group(function () {
             Route::post('/desafios/{id}/complemento', 'Admin\AnaliseIaController@complementoCriar')->name('challenge.complemento.criar');
             Route::put('/desafios/{id}/complemento/{complemento}/cancelar', 'Admin\AnaliseIaController@complementoCancelar')->name('challenge.complemento.cancelar');
             Route::get('/desafios/{id}/versoes/{versao}', 'Admin\AnaliseIaController@versao')->name('challenge.rotina.versao');
+            Route::post('/desafios/{id}/acompanhamento', 'Admin\AcompanhamentoController@abrir')->name('challenge.acompanhamento.abrir');
+            Route::put('/desafios/{id}/acompanhamento/{acompanhamento}/encerrar', 'Admin\AcompanhamentoController@encerrar')->name('challenge.acompanhamento.encerrar');
+            Route::put('/desafios/{id}/acompanhamento/{acompanhamento}/decisao/{dia}', 'Admin\AcompanhamentoController@decisao')->name('challenge.acompanhamento.decisao');
+            Route::get('/desafios/{id}/acompanhamento-versoes/{versao}', 'Admin\AcompanhamentoController@versao')->name('challenge.acompanhamento.versao');
            
             Route::get('/relatorios/clients', 'Admin\DashboardController@relatorioClientsIndex')->name('relatorios.clients.index');
             Route::any('/relatorios/clients/search', 'Admin\DashboardController@relatorioClientsSearch')->name('relatorios.clients.search');
@@ -165,6 +169,12 @@ Route::middleware(['auth.client:clients', 'client.challenge'])
         Route::get('/desafio/{id}/resposta/arquivo', 'Site\RespostaController@arquivo')->name('desafio.resposta.arquivo');
         Route::get('/desafio/{id}/complemento', 'Site\ComplementoController@show')->name('desafio.complemento');
         Route::put('/desafio/{id}/complemento', 'Site\ComplementoController@salvar')->name('desafio.complemento.salvar');
+        Route::get('/desafio/{id}/acompanhamento', 'Site\AcompanhamentoController@show')->name('desafio.acompanhamento');
+        Route::put('/desafio/{id}/acompanhamento/d0', 'Site\AcompanhamentoController@d0')->name('desafio.acompanhamento.d0');
+        Route::get('/desafio/{id}/acompanhamento/noite/{noite}', 'Site\AcompanhamentoController@noite')->name('desafio.acompanhamento.noite');
+        Route::put('/desafio/{id}/acompanhamento/noite/{noite}', 'Site\AcompanhamentoController@salvarNoite')->name('desafio.acompanhamento.noite.salvar');
+        Route::get('/desafio/{id}/acompanhamento/retorno/{dia}', 'Site\AcompanhamentoController@retorno')->name('desafio.acompanhamento.retorno');
+        Route::put('/desafio/{id}/acompanhamento/retorno/{dia}', 'Site\AcompanhamentoController@salvarRetorno')->name('desafio.acompanhamento.retorno.salvar');
 
         Route::prefix('analises-individuais')->group(function () {
             Route::get('/', [AnaliseIndividualController::class, 'index'])->name('analises.individuais.index');

@@ -222,6 +222,17 @@ class Challenge extends Model
         return $this->hasMany('App\Models\RotinaVersao')->orderBy('id');
     }
 
+    // Fase 4: rodadas da ficha breve de acompanhamento
+    public function acompanhamentos()
+    {
+        return $this->hasMany('App\Models\Acompanhamento')->orderBy('rodada');
+    }
+
+    public function acompanhamentoAberto()
+    {
+        return $this->hasOne('App\Models\Acompanhamento')->where('status', 'aberto')->latest('id');
+    }
+
     public function form()
     {
         return $this->hasOne('App\Models\Form');

@@ -74,6 +74,7 @@
     @if ($challenge->tipo == 2)
         @include('admin.challenges._complemento')
     @endif
+    @include('admin.challenges._acompanhamento')
 
     <div class="card">
         <div class="card-body">

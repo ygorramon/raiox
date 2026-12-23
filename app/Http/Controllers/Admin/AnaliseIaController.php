@@ -58,8 +58,11 @@ class AnaliseIaController extends Controller
         $lacunas = $challenge->tipo == 2 && $challenge->sended_at ? Complementos::lacunas($challenge) : [];
         $versoesDias = $challenge->rotinaVersoes()->get();
 
+        // Fase 4: rodadas da ficha breve
+        $acompanhamentos = $challenge->acompanhamentos()->with('noites', 'retornos', 'versoes')->get();
+
         return view('admin.challenges.analise-ia', compact(
-            'challenge', 'versoes', 'textoDesafio', 'usuarios', 'semana', 'complementos', 'lacunas', 'versoesDias'
+            'challenge', 'versoes', 'textoDesafio', 'usuarios', 'semana', 'complementos', 'lacunas', 'versoesDias', 'acompanhamentos'
         ));
     }
 

@@ -94,6 +94,29 @@
                         </div>
                     @endif
 
+                    @if ($acomp = $challenge->acompanhamentoAberto)
+                        @php
+                            $acompNoites = $acomp->noites()->pluck('noite')->all();
+                            $acompProxima = null;
+                            for ($n = 1; $n <= 7; $n++) { if (!in_array($n, $acompNoites)) { $acompProxima = $n; break; } }
+                        @endphp
+                        <div class="card purple lighten-5" id="aviso-acompanhamento">
+                            <div class="card-content">
+                                <span class="card-title">Acompanhamento do plano</span>
+                                <p>
+                                    @if ($acompProxima)
+                                        Registre a noite {{ $acompProxima }} na ficha breve: são quatro perguntas rápidas.
+                                    @else
+                                        As 7 noites foram registradas. Você ainda pode abrir e completar.
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="card-action">
+                                <a href="{{ route('desafio.acompanhamento', $challenge->id) }}" class="btn purple">Abrir a ficha</a>
+                            </div>
+                        </div>
+                    @endif
+
                     <div id="card-widgets">
                         <div class="row">
                             <div class="col  s12">

@@ -466,3 +466,58 @@ Revisão e exportação: painel noite a noite, complemento da família com vers�
 - Prévia T17 com o efeito da luz (R2).
 - D1–D4 no Passo 2 (as hipóteses mostram "ainda não coletado").
 - Ficha breve, D0 e decisões dos dias 4 e 7 (T24–T30, T33).
+
+## 16. Fase 4 implementada (23/12/2026, sem commit)
+
+Ficha breve de acompanhamento depois da orientação (páginas 14, 15 e 17).
+
+### 16.1 Decisões aplicadas (aprovadas pelo responsável em 23/12/2026)
+
+- **Abertura:** a revisora abre a rodada pelo painel (`/admin/desafios/{id}/analise-ia`, bloco "Acompanhamento do plano") depois que a análise é liberada para a família. Antes disso, nem o painel nem a família veem a ficha.
+- **Rodadas:** várias por desafio, uma aberta por vez. Cada rodada tem a versão do plano, o ajuste, um D0 próprio e os retornos próprios. Abrir uma nova rodada encerra a anterior, que fica guardada. A revisora pode reusar o D0 da rodada anterior; sem marcar, a família responde de novo (T33).
+- **Decisões dos dias 4 e 7:** qualquer usuário do painel registra. O sistema guarda quem registrou e quando; a decisão anterior vai para o histórico.
+- **Descanso dos dias 4 e 7:** a família responde na própria ficha. O retorno do dia 4 aparece depois que a noite 3 é registrada, e o do dia 7 depois da noite 6.
+
+### 16.2 O que mudou
+
+- **Tabelas novas:** `acompanhamentos` (rodada, plano, D0), `acompanhamento_noites` (uma linha por noite, sem duplicar), `acompanhamento_retornos` (descanso e decisão) e `acompanhamento_versoes` (valor anterior de cada correção).
+- **Família:**
+  - aviso na página do desafio com a próxima noite;
+  - D0 perguntado uma vez, com "cerca de N min", "sem ajuda", "não sei" ou "prefiro não responder agora". Origem, data, versão do plano e relato tardio ficam guardados;
+  - por noite, os quatro campos em primeiro plano (tentativa, ninando, trocas, esforço e quem cuidou);
+  - "Mais detalhes" opcional: horários da primeira ajuda e do sono, ritual, movimento do dia, primeira ida ao berço, total de despertares e episódios com ajuda e ações;
+  - nenhuma lacuna bloqueia a próxima noite. A data da noite é sugerida, não pode ser futura nem repetir outra noite da rodada, e aceita até 7 dias antes da abertura da rodada.
+- **Regras (`App\Services\FichaBreve`):**
+  - tentativa por uma só fonte: os horários válidos têm prioridade, e a estimativa diferente fica guardada e sinalizada (T26);
+  - 23h50 → 0h20 = 30 min; mesmo minuto = 0;
+  - sono que parece anterior à ajuda (mais de 240 min) pede revisão sem calcular (T19);
+  - "sem ajuda" fica como "não se aplica" e "não sei" fica separado de "sem resposta" (T20);
+  - o total de despertares declarado e os episódios detalhados não se somam, e a diferença é sinalizada (T27); a ajuda é contada por categoria (T28).
+- **Comparação nos retornos (T29, T30):**
+  - noites 1 a 3 × D0; no dia 7, as noites 4 a 6 × D0 e × 1 a 3, com a lacuna mantida na posição ("N3 —");
+  - sem D0 numérico, só a evolução;
+  - sinais de ganho parcial, descanso pior e aumento. Nenhum sinal encerra o teste; a decisão é do revisor, entre as cinco da página 14.
+- **Painel e TXT:** seção "ACOMPANHAMENTO DO PLANO (FICHA BREVE) - SEMANA DE TESTE, SEPARADA DO DIÁRIO INICIAL", com todas as rodadas, noites, episódios, retornos, decisões e correções. No painel, cada valor anterior abre em texto simples.
+
+### 16.3 Conferência feita (local)
+
+- **Teste de ponta a ponta:** 36 de 36 checks (`f4.js`) com admin, família e outra família:
+  - desafio não liberado não abre rodada, nem por POST forçado;
+  - T24: D0 60 não é perguntado de novo; 0, sem ajuda, não sei e vazio são aceitos (teste de serviço);
+  - T25: 25 / 15 / 6 / maior sem detalhes; ao reabrir e acrescentar o ritual, a versão anterior fica guardada sem o ritual;
+  - T26: 35 estimados e depois 20h40 → 21h10 = 30 calculados, com a diferença sinalizada;
+  - T27/T28: 4 declarados × 3 detalhados, com divergência; 1 com ajuda, 1 sem e 1 sem informação; duração incompleta marcada;
+  - T29: D0 60, média 28, esforço maior e descanso pior geram "ganho parcial"; com esforço menor e descanso melhor, nenhum sinal;
+  - T30: lacuna na posição; dia 7 com 4–6 × 1–3 × D0; sem D0, só evolução;
+  - decisão registrada e corrigida, com a anterior no histórico;
+  - outra família recebe 404 no GET e no PUT;
+  - T33: na rodada 2, D0 é perguntado de novo e as 7 noites ficam vazias, sem herança; o diário de 7 dias ficou idêntico (mesmo hash antes e depois);
+  - rodada encerrada: o aviso some e a ficha redireciona.
+- Reenvio idêntico não cria versão nem linha nova.
+- Telas do admin (desafios 5, 6, 8 e fila) e teste da Fase 1 sem mudança. O único erro de JS é o do MStepper do layout, que já existia.
+
+### 16.4 Continua fora
+
+- "Aproveitar o diário sem duplicar" e "reutilizar trechos" de embalo: a ficha não importa dados do diário. É a leitura mais segura de T33 (nenhum horário herdado).
+- E6, E7/T10, T22, prévia T17 com o efeito da luz e D1–D4 (como na seção 15.5).
+- Aviso por e-mail ou WhatsApp: a família só vê o aviso ao entrar na plataforma.

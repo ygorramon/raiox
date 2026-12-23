@@ -59,6 +59,7 @@ class DesafioExport
         } else {
             $this->rotinasTipo1($challenge);
         }
+        $this->acompanhamentos($challenge);
 
         if ($formulario = $challenge->formulario()->first()) {
             $atributos = $formulario->getAttributes();
@@ -555,6 +556,76 @@ class DesafioExport
     }
 
     // Página 8: pedidos de complemento, respostas e versões anteriores
+    // Fase 4: semana em que a família testou o plano, separada do diário inicial
+    private function acompanhamentos(Challenge $challenge)
+    {
+        $lista = $challenge->acompanhamentos()->with('noites', 'retornos', 'versoes')->get();
+        if ($lista->isEmpty()) {
+            return;
+        }
+        $usuarios = \App\User::pluck('name', 'id');
+        $this->secao('ACOMPANHAMENTO DO PLANO (FICHA BREVE) - SEMANA DE TESTE, SEPARADA DO DIÁRIO INICIAL');
+        $this->add('Os 7 dias acima são o diário inicial. Abaixo estão as noites em que a família testou o plano; nenhum horário é herdado de um período para o outro.');
+        foreach ($lista as $a) {
+            $this->add('');
+            $this->add('-- Rodada ' . $a->rodada . ' | plano ' . $a->plano_versao . ' | aberta em ' . $a->created_at->format('d/m/Y H:i')
+                . ' por ' . ($usuarios[$a->aberto_por] ?? '?') . ' | '
+                . ($a->aberto() ? 'aberta' : 'encerrada' . ($a->encerrado_em ? ' em ' . $a->encerrado_em->format('d/m/Y H:i') : '')));
+            if ($a->ajuste) {
+                $this->add('Ajuste do plano: ' . $a->ajuste);
+            }
+            $this->add('D0 (antes da primeira mudança): ' . FichaBreve::descreverD0($a->d0));
+            $noites = $a->noites->keyBy('noite');
+            for ($n = 1; $n <= FichaBreve::NOITES; $n++) {
+                $reg = $noites->get($n);
+                if (!$reg) {
+                    $this->add('Noite ' . $n . ': não registrada');
+                    continue;
+                }
+                $d = $reg->dados;
+                $t = FichaBreve::tentativa($d);
+                $this->add('Noite ' . $n . ' (' . $reg->data->format('d/m/Y') . ', ' . FichaBreve::situacaoNoite($d) . ')');
+                $this->add('  Tentativa (primeira ajuda até dormir): ' . ($t['revisar'] ?: $t['texto']));
+                $this->add('  Ninando: ' . FichaBreve::descreverNinando($d['ninando'] ?? null));
+                $this->add('  Trocas colo/berço: ' . FichaBreve::descreverTrocas($d['trocas'] ?? null));
+                $this->add('  Esforço: ' . FichaBreve::descreverEsforco($d));
+                $this->add('  Despertares: ' . FichaBreve::descreverDespertares($d));
+                $desp = FichaBreve::despertares($d);
+                foreach ($desp['episodios'] as $ep) {
+                    $this->add('    ' . FichaBreve::descreverEpisodio($ep));
+                }
+                $det = $d['detalhes'] ?? [];
+                foreach (['ritualMinutos' => 'Ritual (min)', 'movimentoDia' => 'Movimento do dia', 'primeiraIdaBerco' => 'Primeira ida ao berço', 'observacoes' => 'Observações'] as $c => $rot) {
+                    if (isset($det[$c]) && $det[$c] !== null && $det[$c] !== '') {
+                        $this->add('  ' . $rot . ': ' . $det[$c]);
+                    }
+                }
+            }
+            foreach ([4, 7] as $dia) {
+                $ret = $a->retornos->firstWhere('dia', $dia);
+                if (!$ret && !FichaBreve::retornoDisponivel($a, $dia)) {
+                    continue;
+                }
+                $this->add('Retorno do dia ' . $dia . ':');
+                foreach (FichaBreve::comparar($a, $dia) as $linha) {
+                    $this->add('  ' . $linha);
+                }
+                $this->add('  Decisão do revisor: ' . ($ret && $ret->decisao
+                    ? FichaBreve::DECISOES[$ret->decisao][0] . ' (' . FichaBreve::DECISOES[$ret->decisao][1] . ') em '
+                        . $ret->decidido_em->format('d/m/Y H:i') . ' por ' . ($usuarios[$ret->decidido_por] ?? '?')
+                        . ($ret->decisao_nota ? ' | nota: ' . $ret->decisao_nota : '')
+                    : 'ainda não registrada'));
+            }
+            if ($a->versoes->isNotEmpty()) {
+                $this->add('Correções com valor anterior guardado: ' . $a->versoes->count());
+                foreach ($a->versoes as $v) {
+                    $this->add('  ' . $v->tipo . ($v->ref ? ' ' . $v->ref : '') . ' substituído em ' . $v->created_at->format('d/m/Y H:i')
+                        . ' por ' . ($v->autor === 'familia' ? 'família' : ($usuarios[$v->autor] ?? 'usuário ' . $v->autor)));
+                }
+            }
+        }
+    }
+
     private function complementos(Challenge $challenge)
     {
         $lista = $challenge->complementos()->with('user')->get();

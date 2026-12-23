@@ -206,6 +206,22 @@ class Challenge extends Model
         });
     }
 
+    // Fase 3: pedidos de complemento à família e versões anteriores dos dias
+    public function complementos()
+    {
+        return $this->hasMany('App\Models\Complemento')->orderBy('id');
+    }
+
+    public function complementoAberto()
+    {
+        return $this->hasOne('App\Models\Complemento')->where('status', 'aberto')->latest('id');
+    }
+
+    public function rotinaVersoes()
+    {
+        return $this->hasMany('App\Models\RotinaVersao')->orderBy('id');
+    }
+
     public function form()
     {
         return $this->hasOne('App\Models\Form');

@@ -136,6 +136,7 @@ class AnaliseRotina
                 'duracaoRitual' => ReferenciaSono::minutos($inicioRitual, $sono),
                 'local' => $ritual['localSono'] ?? null,
                 'associacoes' => isset($ritual['associacoes']) && is_array($ritual['associacoes']) ? $ritual['associacoes'] : null,
+                'complemento' => self::bloco($ritual, 'complemento'),
                 // Preenchidos em semana(), com a manhã seguinte
                 'fim' => null,
                 'duracao' => null,
@@ -170,6 +171,11 @@ class AnaliseRotina
                 'temperatura' => $d['temperatura'] ?? null,
                 'ambiente' => $d['ambiente'] ?? null,
                 'pedeEstado' => !empty($d['longo']) || !empty($d['fimDesconhecido']) || ($duracaoDesp !== null && $duracaoDesp >= 30),
+                // Fase 3: horário de preenchimento (separado do horário do fato) e origem das correções
+                'registradoEm' => $d['registradoEm'] ?? null,
+                'editadoEm' => $d['editadoEm'] ?? null,
+                'voltaNaoSabe' => !empty($d['voltaNaoSabe']),
+                'complemento' => self::bloco($d, 'complemento'),
             ];
         }
 
@@ -199,6 +205,7 @@ class AnaliseRotina
             'observador' => $resumo['noite']['observador'] ?? null,
             'acordouDeVez' => self::hora($resumo['noite']['acordouDeVez'] ?? null),
             'saiuDaCama' => self::hora($resumo['noite']['saiuDaCama'] ?? null),
+            'complementoNoite' => isset($resumo['noite']) && is_array($resumo['noite']) ? self::bloco($resumo['noite'], 'complemento') : null,
             // "registrados", "nenhum_observado", "nao_registrados", "nao_sei" ou null (sem resposta)
             'despertaresInfo' => $resumo['noite']['despertares'] ?? ($listaDespertares ? 'registrados' : null),
             // Item 17: dia fora do comum

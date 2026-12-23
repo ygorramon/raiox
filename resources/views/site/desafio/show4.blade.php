@@ -82,6 +82,18 @@
 
                     @include('site.desafio._resposta')
 
+                    @if ($pedido = $challenge->complementoAberto)
+                        <div class="card amber lighten-5" id="aviso-complemento">
+                            <div class="card-content">
+                                <span class="card-title">A equipe pediu alguns detalhes</span>
+                                <p>São {{ count($pedido->itens) }} {{ count($pedido->itens) == 1 ? 'pergunta curta' : 'perguntas curtas' }} sobre o que você já registrou. Não é preciso refazer nenhum dia.</p>
+                            </div>
+                            <div class="card-action">
+                                <a href="{{ route('desafio.complemento', $challenge->id) }}" class="btn purple">Responder agora</a>
+                            </div>
+                        </div>
+                    @endif
+
                     <div id="card-widgets">
                         <div class="row">
                             <div class="col  s12">
@@ -651,6 +663,9 @@
         @endif
         @if (session('erro'))
             M.toast({ html: @json(session('erro')) })
+        @endif
+        @if (session('limpar_complemento'))
+            Object.keys(localStorage).forEach(function (k) { if (k.indexOf('d7c:') === 0) localStorage.removeItem(k); });
         @endif
         $(document).ready(function () {
             $('.collapsible').collapsible({

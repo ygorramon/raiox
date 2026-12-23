@@ -54,6 +54,8 @@ class DesafioExport
         $this->secao('ROTINA DOS 7 DIAS');
         if ($challenge->tipo == 2) {
             $this->rotinasTipo2($challenge);
+            $this->hipoteses($challenge);
+            $this->complementos($challenge);
         } else {
             $this->rotinasTipo1($challenge);
         }
@@ -200,6 +202,7 @@ class DesafioExport
                 $this->add('    D' . $item->day . ': ' . $this->indRitual($i->ritual) . ' | ' . $this->indNinando($i->ninando)
                     . ' | ' . $this->indTrocas($i->trocas) . ' | ' . $this->indTentativa($i->tentativa));
             }
+            $this->validosIndicadores($r->indicadores);
         }
         if ($r->registrosFormatoAntigo) {
             $this->add('  Registros no formato antigo (antes de 16/12/2026): ' . $r->registrosFormatoAntigo
@@ -226,10 +229,19 @@ class DesafioExport
         }
 
         $rotinas = $challenge->rotinas()->get()->keyBy('day');
+        $versoes = $challenge->rotinaVersoes()->get()->groupBy(function ($v) {
+            return (string) $v->day;
+        });
 
         foreach ($semana->dias as $dia) {
             $this->add('');
             $this->add('--- Dia ' . $dia->day . ' (' . $this->data($dia->data) . ') ---');
+            $nv = $versoes->get((string) $dia->day);
+            if ($nv) {
+                $this->add('Versões anteriores deste dia guardadas: ' . $nv->count() . ' (' . implode('; ', $nv->map(function ($v) {
+                    return $v->created_at->format('d/m H:i') . ', ' . ($v->origem === 'complemento' ? 'antes do complemento nº ' . $v->complemento_id : 'antes do reenvio pela família');
+                })->all()) . '). Os valores abaixo são os atuais.');
+            }
             $this->campo('Idade do bebê na data', $dia->faixa ? $dia->faixa->idadeMeses . ' meses' : 'a confirmar');
             $this->campo('Início do dia', $dia->inicioDia);
             $this->campo('Observações da família', $dia->observacoes);
@@ -304,6 +316,7 @@ class DesafioExport
             if ($dia->noite && $fase2) {
                 $n = $dia->noite;
                 $this->add('  Identificador da noite: ' . ($n->id ?: 'D' . $dia->day . '-N (posição)'));
+                $this->origem($n->complemento, '  ');
                 $this->add('  Movimento do dia (R1): ' . $this->atividade($n->atividade));
                 if ($n->alimentacao) {
                     $aceit = ['menos' => 'menos que o costume', 'igual' => 'como de costume', 'mais' => 'mais que o costume', 'nao_sei' => 'não sabe'];
@@ -346,6 +359,7 @@ class DesafioExport
                     . (is_array($trecho) ? ' (trecho: ' . $this->ou($trecho['de'] ?? null) . ' a ' . $this->ou($trecho['ate'] ?? null) . ')' : '')
                     . ($dia->observador ? ' | quem acompanhou: ' . ($quem[$dia->observador] ?? $dia->observador) : '')
                     . ($n->incompleta ? ' | NOITE INCOMPLETA' : ''));
+                $this->origem($dia->complementoNoite, '  ');
                 if ($dia->acordouDeVez || $dia->saiuDaCama) {
                     $this->add('  Manhã seguinte (família): acordou de vez ' . $this->ou($dia->acordouDeVez) . ' | saiu da cama ' . $this->ou($dia->saiuDaCama));
                 }
@@ -355,7 +369,7 @@ class DesafioExport
             $ativDia = $dia->noite ? $this->atividade($dia->noite->atividade) : 'sem registro do ritual';
             foreach ($dia->despertares as $d) {
                 $this->add('  Despertar ' . $d->numero . ' [' . ($d->id ?: 'D' . $dia->day . '-E' . $d->numero . ', posição') . ', noite do Dia ' . $dia->day . ']: acordou ' . $this->ou($d->acordou)
-                    . ' | voltou a dormir ' . ($d->fimDesconhecido ? 'horário ainda não informado' : $this->ou($d->dormiu))
+                    . ' | voltou a dormir ' . ($d->fimDesconhecido ? ($d->voltaNaoSabe ? 'a família não sabe o horário' : 'horário ainda não informado') : $this->ou($d->dormiu))
                     . ' | ' . ($d->duracao === null ? 'duração não calculada' : $this->min($d->duracao))
                     . ($d->longo ? ' | marcado como longo' : '')
                     . ' | como voltou a dormir: ' . $this->lista($d->desfecho ?? $d->formasVolta));
@@ -373,6 +387,11 @@ class DesafioExport
                     $this->add('    Movimento do dia de origem (R1, Dia ' . $dia->day . '): ' . $ativDia);
                 }
                 $this->detalhesDespertar($d);
+                if ($d->registradoEm || $d->editadoEm) {
+                    $this->add('    Preenchido em: ' . $this->dataHora($d->registradoEm) . ($d->editadoEm ? ' | editado em: ' . $this->dataHora($d->editadoEm) : '')
+                        . ' (horário do preenchimento, não do despertar)');
+                }
+                $this->origem($d->complemento, '    ');
             }
             if (!$dia->despertares) {
                 $sem = [
@@ -383,6 +402,179 @@ class DesafioExport
                 $this->add('  ' . ($sem[$dia->despertaresInfo] ?? 'Nenhum despertar registrado (sem resposta).'));
             }
         }
+    }
+
+    // Proveniência: campos que vieram de um complemento, com o número do pedido
+    private function origem($marcas, $ind)
+    {
+        if (!$marcas) {
+            return;
+        }
+        $nomes = [
+            'atividade' => 'movimento do dia (R1)', 'inicioTentativa' => 'início da ajuda (S2)', 'cobertura' => 'cobertura da noite (C2)',
+            'volta' => 'horário de volta ao sono', 'estado' => 'estado ao acordar (E1)', 'temperatura' => 'peito ou costas (E4)',
+        ];
+        foreach ($marcas as $campo => $m) {
+            $this->add($ind . '[Origem: ' . ($nomes[$campo] ?? $campo) . ' respondido pela família no complemento nº ' . ($m['complemento'] ?? '?')
+                . ' em ' . $this->dataHora($m['em'] ?? null) . '; a versão anterior está guardada]');
+        }
+    }
+
+    // Total válido e itens não calculados de cada indicador (página 8: proveniência)
+    private function validosIndicadores(array $indicadores)
+    {
+        $nomes = ['ritual' => 'Ritual', 'ninando' => 'Ninando', 'trocas' => 'Trocas', 'tentativa' => 'Tentativa'];
+        $motivos = [
+            'nao_calculado' => 'faltam horários', 'nao_sei' => 'não sabe', 'nao_perguntado' => 'não perguntado',
+            'sem_resposta' => 'sem resposta', 'nao_se_aplica' => 'sem ajuda', 'conferir' => 'conferir', 'revisar' => 'revisar', 'parcial' => 'só um sentido',
+        ];
+        $this->add('  Total válido de cada indicador (zero confirmado conta como válido; os demais não entram em comparações):');
+        foreach ($nomes as $k => $nome) {
+            $validos = [];
+            $fora = [];
+            foreach ($indicadores as $item) {
+                $i = $item->ind->$k;
+                if (in_array($i->status, ['calculado', 'zero_confirmado'], true) && $i->valor !== null) {
+                    $validos[] = $i->valor;
+                } else {
+                    $fora[] = 'D' . $item->day . ' ' . ($motivos[$i->status] ?? $i->status);
+                }
+            }
+            $this->add('    ' . $nome . ': ' . count($validos) . ' de ' . count($indicadores) . ' noites válidas'
+                . ($validos ? ' (de ' . min($validos) . ' a ' . max($validos) . ')' : '')
+                . ($fora ? ' | não calculados: ' . implode(', ', $fora) : ''));
+        }
+    }
+
+    // Página 7: dados disponíveis para cada hipótese, sem conclusão automática
+    private function hipoteses(Challenge $challenge)
+    {
+        $semana = AnaliseRotina::semana($challenge);
+        if (!$semana->dias) {
+            return;
+        }
+        $f = $challenge->formulario()->first();
+        $q = function ($campo) use ($f) {
+            $v = $f ? $f->$campo : null;
+            return $v === null || $v === '' ? 'sem resposta' : $this->resposta($v);
+        };
+        $eps = [];
+        foreach ($semana->dias as $dia) {
+            foreach ($dia->despertares as $d) {
+                $eps[] = $d;
+            }
+        }
+        $conta = function ($campo, $chave) use ($eps) {
+            $out = [];
+            foreach ($eps as $d) {
+                $bloco = $d->{$campo};
+                $v = is_array($bloco) ? ($bloco[$chave] ?? null) : null;
+                // Registros anteriores à Fase 2 não tinham a pergunta
+                $k = $v !== null ? $v : ($d->estadoPerguntado ? 'sem resposta' : 'não perguntado');
+                $out[$k] = ($out[$k] ?? 0) + 1;
+            }
+            return $out;
+        };
+        $fmt = function (array $c, array $nomes, $vazio = 'nenhum despertar') {
+            $p = [];
+            foreach ($c as $k => $n) {
+                $p[] = ($nomes[$k] ?? $k) . ' ' . $n;
+            }
+            return $p ? implode(', ', $p) : $vazio;
+        };
+        $estados = [];
+        foreach ($eps as $d) {
+            foreach ((array) ($d->estado['opcoes'] ?? []) as $o) {
+                $estados[$o] = ($estados[$o] ?? 0) + 1;
+            }
+        }
+        $longos = array_filter($eps, function ($d) {
+            return $d->pedeEstado;
+        });
+        $aceit = [];
+        foreach ($semana->dias as $dia) {
+            if ($dia->noite && is_array($dia->noite->alimentacao)) {
+                $k = $dia->noite->alimentacao['aceitacao'] ?? 'sem resposta';
+                $aceit[$k] = ($aceit[$k] ?? 0) + 1;
+            }
+        }
+        $amb = ['antes' => [], 'depois' => [], 'incerto' => []];
+        $nadaMudou = 0;
+        foreach ($eps as $d) {
+            if (!is_array($d->ambiente)) {
+                continue;
+            }
+            $nadaMudou += !empty($d->ambiente['nadaMudou']) ? 1 : 0;
+            foreach ((array) ($d->ambiente['mudancas'] ?? []) as $k => $v) {
+                if (isset($amb[$v])) {
+                    $amb[$v][$k] = ($amb[$v][$k] ?? 0) + 1;
+                }
+            }
+        }
+        $r = $semana->resumo;
+        $d = $r->despertares;
+
+        $this->secao('HIPÓTESES PARA O REVISOR (DADOS PARA CONFERIR, SEM CONCLUSÃO AUTOMÁTICA)');
+        $this->add('Episódios na semana: ' . count($eps) . ' (' . count($longos) . ' longos ou sem horário de volta). "Sem resposta" não é "não".');
+        $this->add('');
+        $this->add('Fome (E2, E3): aceitação alimentar por dia: ' . $fmt($aceit, ['menos' => 'menos que o costume', 'igual' => 'como de costume', 'mais' => 'mais', 'nao_sei' => 'não sabe'], 'sem registro (não perguntado ou sem resposta)')
+            . ' | fome no despertar: ' . $fmt($conta('fome', 'estado'), ['houve' => 'houve', 'nao_houve' => 'não houve', 'nao_observei' => 'não observou'])
+            . ' | questionário: pediatra avaliou ' . $q('fome_pediatra') . ', peso adequado ' . $q('fome_peso_adequado') . ', ganho de peso ' . $q('fome_ganho_peso') . '.');
+        $this->add('Dor ou mal-estar (E1; D3 ainda não coletado no diário): "com desconforto" em ' . ($estados['Com desconforto'] ?? 0) . ' despertares'
+            . ' | questionário: dor ' . $q('dor') . ($f && $f->dor_tipos ? ' (' . $f->dor_tipos . ')' : '') . '.');
+        $this->add('Telas (D4 ainda não coletado no diário): questionário: ' . $q('telas') . '.');
+        $this->add('Frio ou calor (E4): peito ou costas no primeiro contato: ' . $fmt($conta('temperatura', 'tronco'), ['frio' => 'frio', 'confortavel' => 'confortável', 'quente' => 'quente', 'suado' => 'suado', 'nao_conferi' => 'não verificou'])
+            . ' | questionário: temperatura do quarto ' . $q('ambiente_temperatura') . '. A temperatura do quarto, sozinha, não informa se a criança sentiu frio ou calor.');
+        $nomesAmb = ['luz' => 'claridade', 'barulho' => 'barulho', 'musica' => 'música', 'ruido_branco' => 'ruído branco', 'ventilacao' => 'ventilação'];
+        $this->add('Luz ou ruído (E5): mudanças antes do chamado: ' . ($amb['antes'] ? $fmt($amb['antes'], $nomesAmb) : 'nenhuma')
+            . ' | só depois do chamado (ex.: luz acesa para atender; não é causa): ' . ($amb['depois'] ? $fmt($amb['depois'], $nomesAmb) : 'nenhuma')
+            . ' | momento incerto: ' . ($amb['incerto'] ? $fmt($amb['incerto'], $nomesAmb) : 'nenhuma') . ' | "nada mudou": ' . $nadaMudou . '.');
+        $this->add('Salto ou nova habilidade (D1 ainda não coletado no diário): questionário: ' . $q('salto') . ($f && $f->salto_marcos ? ' (' . $f->salto_marcos . ')' : '') . '.');
+        $soz = [];
+        foreach ($eps as $ep) {
+            if ($ep->ajuda === 'sem_ajuda') {
+                $k = $ep->sozinha ?: 'sem resposta';
+                $soz[$k] = ($soz[$k] ?? 0) + 1;
+            }
+        }
+        $this->add('Separação (A3; D2 ainda não coletado no diário): voltas sem ajuda: '
+            . ($soz ? $fmt($soz, ['ausencia' => 'ninguém perto', 'presenca' => 'alguém ao lado sem contato', 'voz' => 'só a voz', 'toque' => 'toque', 'nao_sei' => 'não sabe']) : 'nenhuma')
+            . ' | questionário: angústia de separação ' . $q('angustia') . '.');
+        $at = $r->atividade;
+        $this->add('Pouca atividade (R1, E1): dias com movimento registrado ' . $at->diasComRegistro . ', "não sei" ' . $at->diasNaoSabe . ', sem registro ' . $at->diasSemRegistro
+            . ' | igual ou maior que o habitual ' . $at->igualOuMais . ', menor ' . $at->menos
+            . ' | estado nos despertares: ' . ($estados ? $fmt($estados, []) : 'sem registro') . '. Distinguir agitação, sonolência e vontade de brincar.');
+        $this->add('Exaustão ou horário (S1, S2, R1, R4): primeiro sinal antes/dentro/depois da faixa: ' . $r->sinal->antes . '/' . $r->sinal->dentro . '/' . $r->sinal->depois
+            . ' (' . $r->sinal->semRegistro . ' sem registro) | sinal ao sono acima do limite: ' . $r->sinalAoSono->acima
+            . ' | dias atípicos: ' . count($semana->diasAtipicos) . ' | ritual ' . ($r->ritual->validos ? 'de ' . $r->ritual->min . ' a ' . $r->ritual->max . ' min' : 'sem horário') . '.');
+        $this->add('Associação (C4, S2, R4, A1 a A4): usa ajuda? ' . $d->comAjuda . ' de ' . $d->total . ' despertares com ajuda (' . $d->semAjuda . ' sem, ' . $d->ajudaDesconhecida . ' desconhecida)'
+            . ' | precisa em todas as voltas? ' . ($d->total ? ($d->comAjuda === $d->total ? 'sim, em todas as registradas' : 'não em todas') : 'sem despertares')
+            . ' | incomoda a família? questionário: ' . $q('associacao_incomoda')
+            . ' | C4: ' . ($challenge->historico_estrategias ? count($challenge->historico_estrategias['estrategias'] ?? []) . ' estratégia(s) já tentada(s), ver acima' : 'sem resposta') . '.');
+        $this->add('Se a família citou outra hipótese no texto livre ou no estado ao acordar ("Outra"), registre relato, episódio, indícios e decisão do revisor.');
+    }
+
+    // Página 8: pedidos de complemento, respostas e versões anteriores
+    private function complementos(Challenge $challenge)
+    {
+        $lista = $challenge->complementos()->with('user')->get();
+        $versoes = $challenge->rotinaVersoes()->count();
+        if ($lista->isEmpty() && !$versoes) {
+            return;
+        }
+        $this->secao('COMPLEMENTOS E CORREÇÕES DEPOIS DO ENVIO');
+        $status = ['aberto' => 'aguardando a família', 'respondido' => 'respondido', 'cancelado' => 'cancelado'];
+        foreach ($lista as $c) {
+            $this->add('Complemento nº ' . $c->id . ' | pedido em ' . $c->created_at->format('d/m/Y H:i') . ' por ' . (optional($c->user)->name ?? '?')
+                . ' | ' . ($status[$c->status] ?? $c->status) . ($c->respondido_em ? ' em ' . $c->respondido_em->format('d/m/Y H:i') : ''));
+            foreach ($c->itens as $item) {
+                $resp = ($c->respostas ?: [])[$item['id']] ?? null;
+                $this->add('  ' . $item['rotulo'] . ' | ' . $item['pergunta']);
+                $this->add('    Resposta da família: ' . Complementos::descrever($item, $resp)
+                    . ($c->status === 'aberto' && $resp ? ' (salva, ainda não enviada: não aplicada aos dados)' : ''));
+            }
+        }
+        $this->add('Versões anteriores de dias guardadas: ' . $versoes . ' (o painel mostra cada uma).');
     }
 
     // C4: uma vez por desafio, com a quantidade de versões anteriores

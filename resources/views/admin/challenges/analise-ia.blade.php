@@ -68,6 +68,13 @@
         </div>
     </div>
 
+    @if ($semana)
+        @include('admin.challenges._painel_noites')
+    @endif
+    @if ($challenge->tipo == 2)
+        @include('admin.challenges._complemento')
+    @endif
+
     <div class="card">
         <div class="card-body">
             <h5>2. Análise pessoal</h5>
@@ -87,6 +94,10 @@
                 <div class="form-group">
                     <label>Texto da análise (cole a resposta do ChatGPT e revise):</label>
                     <textarea name="rascunho_texto" id="rascunho_texto" class="form-control" rows="18">{{ $textoRascunho }}</textarea>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="inserir-modelo"
+                            title="Acrescenta ao fim do texto os três blocos de cada passo (página 8 do documento D7)">
+                        Inserir modelo de três blocos por passo
+                    </button>
                 </div>
 
                 <div class="form-group">
@@ -161,6 +172,24 @@
             function atualizar() { previa.textContent = campo.value; }
             campo.addEventListener('input', atualizar);
             atualizar();
+
+            // Cada passo fecha com os mesmos três blocos; o revisor escreve o conteúdo
+            document.getElementById('inserir-modelo').addEventListener('click', function () {
+                if (campo.value.indexOf('O que identifiquei') !== -1
+                    && !confirm('O texto já tem o modelo. Inserir de novo no fim?')) {
+                    return;
+                }
+                var blocos = '';
+                for (var p = 1; p <= 4; p++) {
+                    blocos += 'PASSO ' + p + '\n\n'
+                        + 'O que identifiquei:\n\n\n'
+                        + 'O que isso significa para o sono do seu bebê:\n\n\n'
+                        + 'O que você deve fazer a partir de agora:\n\n\n';
+                }
+                campo.value = (campo.value.replace(/\s+$/, '') + (campo.value.trim() ? '\n\n' : '') + blocos).replace(/\s+$/, '') + '\n';
+                atualizar();
+                campo.focus();
+            });
         })();
     </script>
 @stop

@@ -395,3 +395,74 @@ As decisões 1, 2, 9 e 10 da seção 10 não tinham sido respondidas. Foram apli
 - **Passo 2:** D1 a D4 (habilidade nova, separação, saúde e horário das telas).
 - **Correção de um dia já enviado** (complemento com versões, T32) e horário de preenchimento por evento (existe só nos despertares: `registradoEm` e `editadoEm`).
 - **T22:** aviso ao revisor de uma proposta que repete algo já tentado; os dados do C4 já estão no TXT.
+
+## 15. Fase 3 implementada (22/12/2026, sem commit)
+
+Revisão e exportação: painel noite a noite, complemento da família com versões, hipóteses, proveniência e modelo de três blocos.
+
+### 15.1 Decisões aplicadas
+
+- **Decisão 7 (complemento):** a família responde dentro do próprio desafio. A página dele mostra um aviso com o botão "Responder agora". Não há prazo. Só um pedido fica aberto por vez; a revisora pode cancelá-lo.
+- **Só lacunas, escolhidas pela revisora:** o painel sugere as lacunas encontradas nos dados, agrupadas por evento. A revisora marca só o que o texto livre não explicou e pode acrescentar até 3 perguntas livres, por dia ou para a semana.
+- **Toda pergunta aceita "não sei" ou "não observei".** Essa resposta fica guardada como tal e nunca vira "não" (T6).
+
+### 15.2 O que mudou
+
+| Item | Onde | O quê |
+|---|---|---|
+| T32 versões do dia | `RotinaController@store`, tabela `rotina_versoes`, modelo `RotinaVersao` | Antes de regravar um dia que mudou, guarda os valores anteriores como estavam no banco. Um reenvio idêntico não cria versão nem linha. Diferença só de segundos no horário (07:00 x 07:00:00) não conta. |
+| Complemento (página 8) | tabela `complementos`, `App\Services\Complementos`, `Admin\AnaliseIaController@complementoCriar/Cancelar`, `Site\ComplementoController` | Lacunas detectadas: despertar sem horário de volta, despertar longo sem E1, despertar longo sem E4 (T6), dia sem R1, noite sem S2 e noite sem cobertura ou sem quem acompanhou. A família responde só esses itens e pode salvar e retomar. Ao concluir, cada dia afetado ganha uma versão guardada; só o campo pedido muda, com a marca `complemento: {nº, em}`; o formato do JSON é preservado (as telas antigas continuam lendo). Concluir de novo ou reenviar o formulário não reaplica nada (bloqueio da linha e status). Se a conexão cair, o que foi marcado fica no aparelho (T7). |
+| Painel noite a noite (página 16, T31) | `_painel_noites.blade.php`, `App\Services\PainelNoites` | Uma linha por noite: início do dia, sonecas com sinal, movimento, ritual → sono, quatro indicadores, despertares (sequência em minutos), minutos com duração válida, ajuda com / sem / desconhecida e cobertura. Ordena por coluna, com botão "Ordem original". Valores ausentes vão para o fim e nunca viram zero. Clicando na noite, abrem os episódios. Os totais ficam fora da tabela e não mudam ao ordenar. Os dias atípicos ficam destacados e a noite sem cobertura continua na tabela. |
+| Versão anterior acessível | `/admin/desafios/{id}/versoes/{versao}` | Mostra os dados anteriores do dia. Fica restrita ao desafio: um ID de outro desafio dá 404. |
+| Hipóteses (página 7) | TXT, seção nova | Para cada hipótese (fome, dor, telas, frio ou calor, luz ou ruído, salto, separação, pouca atividade, exaustão ou horário, associação), os dados do diário e do questionário, separando "sem resposta" de "não perguntado". Os campos ainda não coletados (D1–D4) aparecem como tal. Não há conclusão automática. |
+| Proveniência e total válido (página 8) | TXT | Por indicador: noites válidas de N, faixa e itens não calculados com o motivo. Por dia: as versões anteriores. Por campo complementado: "[Origem: … complemento nº X em …]". Por despertar: o horário de preenchimento, separado do horário do fato. A seção "Complementos e correções depois do envio" lista perguntas e respostas. |
+| Três blocos por passo | `analise-ia`, botão "Inserir modelo de três blocos por passo" | Acrescenta ao fim do rascunho, em cada passo de 1 a 4: "O que identifiquei", "O que isso significa para o sono do seu bebê" e "O que você deve fazer a partir de agora". Antes de repetir o modelo, pergunta. |
+
+**Migração:** `2026_12_24_120000_create_rotina_versoes_and_complementos.php`, com as tabelas `rotina_versoes` e `complementos`. Na publicação, rodar com `--path`.
+
+### 15.3 Conferência feita (local)
+
+- **Fluxo do complemento no navegador (mãe a 420 px, revisora a 1400 px):**
+  - **Pedido:** a revisora pediu 3 itens: E4 do despertar 1, volta do despertar 3 e uma pergunta livre. Com um pedido aberto, não aparece o formulário de outro.
+  - **Aviso e primeira resposta:** a mãe vê o aviso. Ao digitar o horário, a opção "Às" fica marcada. O salvamento parcial persiste depois de recarregar a página.
+  - **Concluir incompleto:** mostra o erro "Responda este item" nos 2 que faltavam.
+  - **Rascunho no aparelho:** a resposta marcada voltou depois de sair da página sem salvar.
+  - **Conclusão:** depois de concluir, o aviso some e o rascunho local é apagado. Reenviar o mesmo formulário só leva de volta ao desafio.
+- **Dados depois do complemento:**
+  - há uma única versão do Dia 2 (origem: complemento);
+  - o despertar 3 passou de "sem volta" para 05h30, com 72 min (o valor esperado no T4);
+  - o E4 do despertar 1 ficou "Não verifiquei" e o TXT não conclui ausência de frio ou calor (T6);
+  - nos dois campos aparece a linha "[Origem: …]";
+  - a versão anterior abre e mostra `fimDesconhecido: true`.
+- **T32 (reenvio do dia):**
+  - um reenvio idêntico não cria versão nem linha;
+  - com uma correção, o valor ativo muda na mesma linha e a versão anterior guarda o valor antigo;
+  - a marca do complemento no despertar continua.
+- **Dono:**
+  - outra família recebe 404 no GET e no PUT do complemento, este com token válido;
+  - a versão anterior de outro desafio dá 404.
+- **T31 com a semana da página 9:**
+  - são 7 noites e 17 episódios, com totais de 159 min em 17 episódios com duração válida;
+  - o D2 mostra a sequência 4, 2 e 72; o D3, 4, 4 e 2; o D6, 4, 2 e 30; o D7, 1;
+  - a ordenação por despertares funciona nos dois sentidos, as noites sem valor de tentativa ficam no fim e "Ordem original" restaura 1 a 7.
+- **Telas que leem o dia complementado** abrem com 200:
+  - da família: visualização do dia 2, conclusão e Passo 3;
+  - do painel: `meus/7`, `analise-ia` dos desafios 5, 6, 7 e 8 e a fila.
+- **Sem regressão:**
+  - os textos da semana do gabarito (Fase 1) seguem iguais;
+  - outra família recebe 404 nas rotas antigas;
+  - não houve erro de JS, fora o do MStepper, que já existia.
+- **Compatibilidade:** a busca não encontrou sintaxe exclusiva do PHP 8. O PHP 7.4 local não roda, por falta da biblioteca libffi; no servidor, conferir com `php -l` na publicação.
+
+### 15.4 Observações para o agente de testes
+
+- **Painel da revisora:** fica em `/admin/desafios/{id}/analise-ia`, com os cartões "Noites da semana" e "Complemento da família". O complemento só pode ser pedido depois do envio.
+- **Pré-carregador do AdminLTE:** cobre a tela por menos de 1 s depois de carregar. No celular, o anúncio do rodapé pode cobrir o último botão; por isso, a página do complemento tem uma folga embaixo.
+- **Reenvio de um dia já complementado:** se a família regravar o dia inteiro pelo diário, o que veio da tela dela passa a valer. A versão com o complemento fica guardada e acessível.
+
+### 15.5 Continua fora (como na seção 14.5)
+
+- E6 (efeito de cada tentativa e cochilos), E7 / T10 (comparação entre episódios) e T22 (aviso de proposta repetida).
+- Prévia T17 com o efeito da luz (R2).
+- D1–D4 no Passo 2 (as hipóteses mostram "ainda não coletado").
+- Ficha breve, D0 e decisões dos dias 4 e 7 (T24–T30, T33).

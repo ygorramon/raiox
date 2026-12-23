@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\Rotina;
+use App\Models\RotinaVersao;
 use Illuminate\Http\Request;
 
 class RotinaController extends Controller
@@ -39,7 +40,14 @@ class RotinaController extends Controller
             'tempoAcordadoEsperado' => $request->input('tempoAcordadoEsperado'),
             'observacoes' => $request->input('observacoes'),
         ]);
-        $rotina->save();
+
+        // T32: a versão anterior continua acessível; reenvio idêntico não gera versão
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rotina) {
+            if ($rotina->exists && RotinaVersao::mudou($rotina)) {
+                RotinaVersao::guardar($rotina, 'diario');
+            }
+            $rotina->save();
+        });
 
         return redirect()->route('desafio.show', $id)
             ->with('success', 'Rotina salva com sucesso!')
